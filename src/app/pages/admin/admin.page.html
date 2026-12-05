@@ -1,0 +1,307 @@
+
+<ion-content>
+
+  <div class="contenedor-admin">
+
+    <!-- Fondo del menú para celulares -->
+
+    <div
+      class="overlay"
+      *ngIf="menuAbierto"
+      (click)="alternarMenu()">
+    </div>
+
+    <!-- Menú lateral -->
+
+    <aside
+      class="sidebar"
+      [class.abierto]="menuAbierto">
+
+      <div class="logo">
+
+        <ion-icon name="school-outline"></ion-icon>
+
+        <div>
+          <h2>Sistema Universitario</h2>
+          <span>Panel administrativo</span>
+        </div>
+
+      </div>
+
+      <div class="perfil">
+
+        <div class="avatar">
+          <ion-icon name="person-outline"></ion-icon>
+        </div>
+
+        <div>
+          <h3>Administrador</h3>
+          <span>Área administrativa</span>
+        </div>
+
+      </div>
+
+      <div class="titulo-menu">
+        MENÚ PRINCIPAL
+      </div>
+
+      <nav class="menu">
+
+        <button
+          *ngFor="let opcion of menu"
+          [class.activo]="seccionActual === opcion.nombre"
+          (click)="cambiarSeccion(opcion.nombre)">
+
+          <ion-icon [name]="opcion.icono"></ion-icon>
+
+          <span>{{ opcion.nombre }}</span>
+
+        </button>
+
+      </nav>
+
+      <div class="sidebar-footer">
+
+        <button
+          class="cerrar-sesion"
+          (click)="cerrarSesion()">
+
+          <ion-icon name="log-out-outline"></ion-icon>
+
+          <span>Cerrar sesión</span>
+
+        </button>
+
+      </div>
+
+    </aside>
+
+    <!-- Contenido principal -->
+
+    <main class="contenido">
+
+      <!-- Barra superior -->
+
+      <header class="barra-superior">
+
+        <div class="encabezado">
+
+          <button
+            class="boton-menu"
+            aria-label="Abrir menú"
+            (click)="alternarMenu()">
+
+            <ion-icon name="menu-outline"></ion-icon>
+
+          </button>
+
+          <h2>{{ seccionActual }}</h2>
+
+        </div>
+
+        <div class="usuario-superior">
+
+          <ion-icon name="person-outline"></ion-icon>
+
+          <span>Administrador</span>
+
+        </div>
+
+      </header>
+
+      <!-- Dashboard -->
+
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Dashboard'">
+
+        <app-dashboard
+          (navegar)="cambiarSeccion($event)">
+        </app-dashboard>
+
+      </section>
+
+      <!-- Módulos administrativos -->
+
+      <section
+        class="pagina"
+        *ngIf="seccionActual !== 'Dashboard' 
+          && seccionActual !== 'Alumnos'
+          && seccionActual !== 'Docentes'
+          && seccionActual !== 'Edificios y salones'
+          && seccionActual !== 'Usuarios'
+          && seccionActual !== 'Áreas académicas'
+          && seccionActual !== 'Contratos'
+          && seccionActual !== 'Carreras'
+          && seccionActual !== 'Materias'
+          && seccionActual !== 'Retículas'
+          && seccionActual !== 'Periodos escolares'
+          && seccionActual !== 'Grupos'
+          && seccionActual !== 'Horarios'
+          && seccionActual !== 'Clases'
+          && seccionActual !== 'Inscripciones'
+          && seccionActual !== 'Calificaciones'
+          && seccionActual !== 'Kardex'
+          ">
+
+        <div class="bienvenida">
+
+          <h1>{{ seccionActual }}</h1>
+
+          <p>
+            Módulo de administración universitaria.
+          </p>
+
+        </div>
+
+        <div class="panel modulo-pendiente">
+
+          <ion-icon name="settings-outline"></ion-icon>
+
+          <h2>Modulo en desarrollo</h2>
+
+          <p>
+            Aquí implementaremos las funciones
+            correspondientes a {{ seccionActual }}.
+          </p>
+
+          <ion-button
+            (click)="cambiarSeccion('Dashboard')">
+
+            Volver al Dashboard
+
+          </ion-button>
+
+        </div>
+
+      </section>
+
+      <!-- Módulo de alumnos -->
+      <section class="pagina" *ngIf="seccionActual === 'Alumnos'">
+        <app-alumnos></app-alumnos>
+      </section>
+
+      <!-- Módulo de docentes -->
+      <section class="pagina" *ngIf="seccionActual === 'Docentes'">
+        <app-docentes></app-docentes>
+      </section>
+
+      
+      <!-- Módulo de infraestructura -->
+
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Edificios y salones'">
+
+        <app-infraestructura></app-infraestructura>
+
+      </section>
+
+      <!-- Módulo de usuarios -->
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Usuarios'">
+
+        <app-usuarios></app-usuarios>
+
+      </section>
+
+      <!-- Módulo de áreas académicas -->
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Áreas académicas'">
+
+        <app-areas></app-areas>
+
+      </section>
+
+      <!-- Módulo de contratos -->
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Contratos'">
+
+        <app-contratos></app-contratos>
+
+      </section>
+
+      <!-- Módulo de carreras -->
+
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Carreras'">
+
+        <app-carreras></app-carreras>
+
+      </section>
+
+      <!-- Módulo de materias -->
+
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Materias'">
+
+        <app-materias></app-materias>
+
+      </section>
+
+      <!-- Módulo de retículas -->
+
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Retículas'">
+
+        <app-reticulas></app-reticulas>
+
+      </section>
+
+      <section class="pagina" *ngIf="seccionActual === 'Periodos escolares'">
+        <app-periodos></app-periodos>
+      </section>
+      <section class="pagina" *ngIf="seccionActual === 'Grupos'">
+        <app-grupos></app-grupos>
+      </section>
+      <section class="pagina" *ngIf="seccionActual === 'Horarios'">
+        <app-horarios></app-horarios>
+      </section>
+
+      <section 
+        class="pagina" 
+        *ngIf="seccionActual === 'Clases'">
+        <app-clases></app-clases>
+      </section>
+      
+      <!-- Módulo de inscripciones -->
+
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Inscripciones'">
+
+        <app-inscripciones></app-inscripciones>
+
+      </section>
+
+      <!-- Módulo de calificaciones -->
+
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Calificaciones'">
+
+        <app-calificaciones></app-calificaciones>
+
+      </section>
+
+      <!-- Módulo de Kardex -->
+
+      <section
+        class="pagina"
+        *ngIf="seccionActual === 'Kardex'">
+
+        <app-kardex></app-kardex>
+
+      </section>
+    </main>
+
+  </div>
+
+</ion-content>
+

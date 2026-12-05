@@ -1,0 +1,644 @@
+
+<div class="modulo-alumnos">
+
+  <div class="encabezado">
+
+    <div>
+      <h1>Gestión de alumnos</h1>
+      <p>Administra los estudiantes de la universidad.</p>
+    </div>
+
+    <ion-button (click)="nuevoAlumno()">
+      <ion-icon
+        slot="start"
+        name="person-add-outline">
+      </ion-icon>
+      Nuevo alumno
+    </ion-button>
+
+  </div>
+
+  <div class="mensaje exito" *ngIf="mensajeExito">
+
+  <ion-icon name="checkmark-circle-outline">
+  </ion-icon>
+
+  {{ mensajeExito }}
+
+    </div>
+
+  <!-- Estadísticas -->
+
+  <div class="estadisticas">
+
+    <div class="tarjeta">
+
+      <div class="icono azul">
+        <ion-icon name="people-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Total de alumnos</span>
+        <h2>{{ totalAlumnos }}</h2>
+      </div>
+
+    </div>
+
+    <div class="tarjeta">
+
+      <div class="icono verde">
+        <ion-icon name="checkmark-circle-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Alumnos activos</span>
+        <h2>{{ totalActivos }}</h2>
+      </div>
+
+    </div>
+
+    <div class="tarjeta">
+
+      <div class="icono rojo">
+        <ion-icon name="close-circle-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Alumnos inactivos</span>
+        <h2>{{ totalInactivos }}</h2>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Listado -->
+
+  <div class="panel-tabla">
+
+    <div class="herramientas">
+
+      <div class="buscador">
+
+        <ion-icon name="search-outline"></ion-icon>
+
+        <input
+          type="text"
+          [(ngModel)]="busqueda"
+          placeholder="Buscar por nombre o número de control...">
+
+      </div>
+
+      <select [(ngModel)]="filtroEstado">
+        <option value="Todos">Todos los estados</option>
+        <option value="Activo">Activos</option>
+        <option value="Inactivo">Inactivos</option>
+      </select>
+
+      <ion-button
+        fill="outline"
+        (click)="cargarAlumnos()"
+        aria-label="Actualizar listado">
+
+        <ion-icon
+          slot="icon-only"
+          name="refresh-outline">
+        </ion-icon>
+
+      </ion-button>
+
+    </div>
+
+    <div class="mensaje error" *ngIf="mensaje">
+      {{ mensaje }}
+    </div>
+
+    <div class="cargando" *ngIf="cargando">
+
+      <ion-spinner name="crescent"></ion-spinner>
+
+      <p>Cargando alumnos...</p>
+
+    </div>
+
+    <div class="tabla-responsive" *ngIf="!cargando">
+
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>Número de control</th>
+            <th>Alumno</th>
+            <th>Carrera</th>
+            <th>Semestre</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let alumno of alumnosFiltrados">
+
+            <td class="control">
+              {{ alumno.nControl }}
+            </td>
+
+            <td>
+
+              <div class="perfil-alumno">
+
+                <div class="avatar">
+                  {{ alumno.nombre.charAt(0) }}
+                  {{ alumno.apePat.charAt(0) }}
+                </div>
+
+                <div>
+
+                  <strong>
+                    {{ nombreCompleto(alumno) }}
+                  </strong>
+
+                  <small>
+                    {{ alumno.correoInstitucional || 'Sin correo' }}
+                  </small>
+
+                </div>
+
+              </div>
+
+            </td>
+
+            <td>
+              {{ alumno.carreras || 'Sin carrera' }}
+            </td>
+
+            <td>
+              {{ alumno.Semestre }}
+            </td>
+
+            <td>
+
+              <span
+                class="estado"
+                [class.activo]="alumno.estado === 'Activo'"
+                [class.inactivo]="alumno.estado === 'Inactivo'">
+
+                {{ alumno.estado }}
+
+              </span>
+
+            </td>
+
+            <td>
+
+              <div class="acciones">
+
+                <button
+                  class="ver"
+                  title="Consultar"
+                  aria-label="Consultar alumno"
+                  (click)="consultarAlumno(alumno)">
+
+                  <ion-icon name="eye-outline"></ion-icon>
+
+                </button>
+
+                <button
+                  class="editar"
+                  title="Editar"
+                  aria-label="Editar alumno"
+                  (click)="editarAlumno(alumno)">
+
+                  <ion-icon name="create-outline"></ion-icon>
+
+                </button>
+
+                <button
+                  class="eliminar"
+                  title="Dar de baja"
+                  aria-label="Dar de baja al alumno"
+                  [disabled]="alumno.estado === 'Inactivo'"
+                  (click)="eliminarAlumno(alumno)">
+
+                  <ion-icon name="trash-outline"></ion-icon>
+
+                </button>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+          <tr *ngIf="alumnosFiltrados.length === 0">
+
+            <td colspan="6" class="sin-registros">
+
+              <ion-icon name="people-outline"></ion-icon>
+
+              <p>No se encontraron alumnos.</p>
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <div class="pie-tabla">
+
+      Mostrando {{ alumnosFiltrados.length }}
+      de {{ totalAlumnos }} alumnos.
+
+    </div>
+
+  </div>
+
+</div>
+
+
+
+<!-- Modal de alumnos -->
+
+<div class="modal-fondo" *ngIf="modalAbierto">
+
+  <div
+    class="modal-alumno"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal">
+
+    <!-- Encabezado -->
+
+    <div class="modal-encabezado">
+
+      <div class="modal-titulo">
+
+        <ion-icon name="person-outline"></ion-icon>
+
+        <div>
+
+          <h2 id="titulo-modal">
+            {{ tituloModal }}
+          </h2>
+
+          <p>Sistema de Gestión Universitaria</p>
+
+        </div>
+
+      </div>
+
+      <button
+        type="button"
+        class="cerrar-modal"
+        aria-label="Cerrar formulario"
+        [disabled]="guardando || cargandoFormulario"
+        (click)="cerrarModal()">
+
+        <ion-icon name="close-outline"></ion-icon>
+
+      </button>
+
+    </div>
+
+    <!-- Cargando información -->
+
+    <div class="cargando" *ngIf="cargandoFormulario">
+
+      <ion-spinner name="crescent"></ion-spinner>
+
+      <p>Consultando información...</p>
+
+    </div>
+
+    <!-- Formulario -->
+
+    <form
+      *ngIf="!cargandoFormulario"
+      (ngSubmit)="guardarAlumno()">
+
+      <div class="modal-contenido">
+
+        <div
+          class="mensaje error"
+          *ngIf="errorFormulario">
+
+          {{ errorFormulario }}
+
+        </div>
+
+        <fieldset
+          [disabled]="modo === 'consultar' || guardando">
+
+          <!-- Datos personales -->
+
+          <div class="seccion-formulario">
+
+            <h3>1. Datos personales</h3>
+
+            <div class="grid-formulario">
+
+              <label class="campo">
+
+                <span>Número de control *</span>
+
+                <input
+                  type="text"
+                  name="nControl"
+                  maxlength="10"
+                  required
+                  [readonly]="modo !== 'nuevo'"
+                  [(ngModel)]="formulario.nControl"
+                  placeholder="20260002">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Primer nombre *</span>
+
+                <input
+                  type="text"
+                  name="nombre"
+                  maxlength="40"
+                  required
+                  [(ngModel)]="formulario.nombre">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Segundo nombre</span>
+
+                <input
+                  type="text"
+                  name="segNombre"
+                  maxlength="40"
+                  [(ngModel)]="formulario.segNombre">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Apellido paterno *</span>
+
+                <input
+                  type="text"
+                  name="apePat"
+                  maxlength="50"
+                  required
+                  [(ngModel)]="formulario.apePat">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Apellido materno *</span>
+
+                <input
+                  type="text"
+                  name="apeMat"
+                  maxlength="50"
+                  required
+                  [(ngModel)]="formulario.apeMat">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Fecha de nacimiento *</span>
+
+                <input
+                  type="date"
+                  name="fechaNacimiento"
+                  required
+                  [(ngModel)]="formulario.fechaNacimiento">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Género *</span>
+
+                <select
+                  name="genero"
+                  [(ngModel)]="formulario.genero">
+
+                  <option value="H">Hombre</option>
+                  <option value="M">Mujer</option>
+
+                </select>
+
+              </label>
+
+              <label class="campo">
+
+                <span>Semestre *</span>
+
+                <input
+                  type="number"
+                  name="Semestre"
+                  min="1"
+                  step="1"
+                  required
+                  [(ngModel)]="formulario.Semestre">
+
+              </label>
+
+            </div>
+
+          </div>
+
+          <!-- Datos de contacto -->
+
+          <div class="seccion-formulario">
+
+            <h3>2. Datos de contacto</h3>
+
+            <div class="grid-formulario">
+
+              <label class="campo">
+
+                <span>Teléfono *</span>
+
+                <input
+                  type="tel"
+                  name="telefono"
+                  maxlength="10"
+                  required
+                  [(ngModel)]="formulario.telefono">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Correo institucional *</span>
+
+                <input
+                  type="email"
+                  name="correoInstitucional"
+                  maxlength="100"
+                  required
+                  [(ngModel)]="formulario.correoInstitucional">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Calle *</span>
+
+                <input
+                  type="text"
+                  name="calle"
+                  maxlength="50"
+                  required
+                  [(ngModel)]="formulario.calle">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Colonia *</span>
+
+                <input
+                  type="text"
+                  name="colonia"
+                  maxlength="50"
+                  required
+                  [(ngModel)]="formulario.colonia">
+
+              </label>
+
+              <label class="campo">
+
+                <span>Número de casa *</span>
+
+                <input
+                  type="text"
+                  name="numCasa"
+                  maxlength="10"
+                  required
+                  [(ngModel)]="formulario.numCasa">
+
+              </label>
+
+            </div>
+
+          </div>
+
+          <!-- Información académica -->
+
+          <div class="seccion-formulario">
+
+            <h3>3. Información académica</h3>
+
+            <label class="etiqueta-carreras">
+              Carreras *
+            </label>
+
+            <div class="lista-carreras">
+
+              <label
+                class="opcion-carrera"
+                *ngFor="let carrera of carreras">
+
+                <input
+                  type="checkbox"
+                  [checked]="carreraSeleccionada(carrera.clave)"
+                  (change)="cambiarCarrera(carrera.clave, $event)">
+
+                <div>
+
+                  <strong>{{ carrera.nombre }}</strong>
+
+                  <small>{{ carrera.clave }}</small>
+
+                </div>
+
+              </label>
+
+              <p *ngIf="carreras.length === 0">
+
+                No hay carreras disponibles.
+
+              </p>
+
+            </div>
+
+            <div *ngFor="let clave of formulario.carreras" class="campo">
+              <label>Fecha de ingreso — {{clave}}
+                <input type="date" [name]="'ingreso_'+clave" [(ngModel)]="formulario.fechasIngreso[clave]" [readonly]="!!planAsignado(clave)">
+              </label>
+              <small>{{planAsignado(clave) || 'Retícula pendiente de asignación automática'}}</small>
+            </div>
+            <label class="campo campo-estado">
+
+              <span>Estado del alumno</span>
+
+              <select
+                name="estado"
+                [(ngModel)]="formulario.estado">
+
+                <option value="Activo">Activo</option>
+
+                <option value="Inactivo">Inactivo</option>
+
+              </select>
+
+            </label>
+
+          </div>
+
+        </fieldset>
+
+      </div>
+
+      <!-- Botones inferiores -->
+
+      <div class="modal-footer">
+
+        <ion-button
+          type="button"
+          fill="outline"
+          color="medium"
+          [disabled]="guardando"
+          (click)="cerrarModal()">
+
+          {{ modo === 'consultar' ? 'Cerrar' : 'Cancelar' }}
+
+        </ion-button>
+
+        <ion-button
+          *ngIf="modo !== 'consultar'"
+          type="submit"
+          [disabled]="guardando">
+
+          <ion-spinner
+            *ngIf="guardando"
+            name="crescent">
+          </ion-spinner>
+
+          <ion-icon
+            *ngIf="!guardando"
+            name="save-outline"
+            slot="start">
+          </ion-icon>
+
+          {{ guardando ? 'Guardando...' : 'Guardar alumno' }}
+
+        </ion-button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>
+

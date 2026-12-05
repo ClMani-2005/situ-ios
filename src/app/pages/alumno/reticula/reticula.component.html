@@ -1,0 +1,578 @@
+<div class="modulo">
+
+  <div class="panel encabezado">
+
+    <div>
+
+      <h2>Mi retícula académica</h2>
+
+      <p>
+        Consulta tu plan de estudios, avance,
+        prerrequisitos y materias pendientes.
+      </p>
+
+    </div>
+
+    <button
+      class="boton secundario"
+      [disabled]="cargando"
+      (click)="actualizar()">
+
+      ↻ Actualizar retícula
+
+    </button>
+
+  </div>
+
+  <div class="mensaje" *ngIf="cargando">
+
+    Consultando plan de estudios...
+
+  </div>
+
+  <div class="error" *ngIf="error">
+
+    {{ error }}
+
+  </div>
+
+  <ng-container *ngIf="datos as d">
+
+    <!-- SELECTOR DE RETÍCULA -->
+
+    <div class="panel">
+
+      <div class="campo">
+
+        <label>Carrera y plan de estudios</label>
+
+        <select
+          [ngModel]="reticulaSeleccionada"
+          (ngModelChange)="cambiarReticula($event)"
+          [disabled]="cargando || !d.plan">
+
+          <option
+            value=""
+            *ngIf="!d.plan">
+
+            Sin retícula asignada
+
+          </option>
+
+          <ng-container
+            *ngFor="let c of d.carreras">
+
+            <option
+              *ngIf="c.idRet"
+              [value]="c.idRet">
+
+              {{ c.nombreCarrera }}
+              — {{ c.nombreReticula }}
+              ({{ c.idRet }})
+
+            </option>
+
+          </ng-container>
+
+        </select>
+
+      </div>
+
+      <div
+        class="vacio"
+        *ngIf="!d.plan">
+
+        No tienes un plan de estudios asignado.
+        Comunícate con el área administrativa.
+
+      </div>
+
+      <div class="datos-grid" *ngIf="d.plan as p">
+
+        <div class="dato">
+
+          <span>Carrera</span>
+
+          <strong>{{ p.nombreCarrera }}</strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>Retícula</span>
+
+          <strong>{{ p.idRet }}</strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>Versión</span>
+
+          <strong>{{ p.version || '—' }}</strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>Fecha de ingreso</span>
+
+          <strong>{{ p.fechaIngreso || '—' }}</strong>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <ng-container *ngIf="d.plan">
+
+      <!-- INDICADORES -->
+
+      <div class="indicadores">
+
+        <div class="indicador">
+
+          <span>Total de materias</span>
+
+          <strong>{{ d.resumen.totalMaterias }}</strong>
+
+        </div>
+
+        <div class="indicador">
+
+          <span>Acreditadas</span>
+
+          <strong class="texto-verde">
+            {{ d.resumen.aprobadas }}
+          </strong>
+
+        </div>
+
+        <div class="indicador">
+
+          <span>Reprobadas</span>
+
+          <strong class="texto-rojo">
+            {{ d.resumen.reprobadas }}
+          </strong>
+
+        </div>
+
+        <div class="indicador">
+
+          <span>Cursando</span>
+
+          <strong class="texto-azul">
+            {{ d.resumen.cursando }}
+          </strong>
+
+        </div>
+
+        <div class="indicador">
+
+          <span>Pendientes</span>
+
+          <strong>{{ d.resumen.pendientes }}</strong>
+
+        </div>
+
+      </div>
+
+      <!-- AVANCE CURRICULAR -->
+
+      <div class="panel">
+
+        <h2>Avance curricular</h2>
+
+        <div class="progreso-info">
+
+          <span>Materias acreditadas</span>
+
+          <strong>
+            {{ d.resumen.aprobadas }}
+            / {{ d.resumen.totalMaterias }}
+          </strong>
+
+        </div>
+
+        <div class="barra">
+
+          <div
+            [style.width.%]="
+              porcentaje(d.resumen.porcentajeMaterias)
+            ">
+
+          </div>
+
+        </div>
+
+        <p>
+          {{ d.resumen.porcentajeMaterias }} %
+        </p>
+
+        <div class="progreso-info">
+
+          <span>Créditos acreditados</span>
+
+          <strong>
+            {{ d.resumen.creditosAcreditados }}
+            / {{ d.resumen.creditosTotales }}
+          </strong>
+
+        </div>
+
+        <div class="barra creditos">
+
+          <div
+            [style.width.%]="
+              porcentaje(d.resumen.porcentajeCreditos)
+            ">
+
+          </div>
+
+        </div>
+
+        <p>
+          {{ d.resumen.porcentajeCreditos }} %
+        </p>
+
+      </div>
+
+      <!-- RETÍCULA GRÁFICA -->
+
+      <div class="panel">
+
+        <h2>Mapa curricular</h2>
+
+        <p>
+          Selecciona una materia para consultar
+          sus prerrequisitos y dependencias.
+        </p>
+
+        <div class="leyenda">
+
+          <span>
+            <i class="punto aprobado"></i>
+            Aprobada
+          </span>
+
+          <span>
+            <i class="punto reprobado"></i>
+            Reprobada
+          </span>
+
+          <span>
+            <i class="punto cursando"></i>
+            Cursando
+          </span>
+
+          <span>
+            <i class="punto disponible"></i>
+            Disponible
+          </span>
+
+          <span>
+            <i class="punto pendiente"></i>
+            Pendiente o bloqueada
+          </span>
+
+        </div>
+
+        <div class="leyenda relaciones">
+
+          <span>
+            <i class="punto requisito"></i>
+            Prerrequisito de la selección
+          </span>
+
+          <span>
+            <i class="punto dependiente"></i>
+            Materia dependiente
+          </span>
+
+        </div>
+
+        <div class="mapa-scroll">
+
+          <div class="mapa">
+
+            <div
+              class="semestre"
+              *ngFor="let s of d.semestres">
+
+              <div class="semestre-titulo">
+
+                <strong>
+                  Semestre {{ s.semestre }}
+                </strong>
+
+                <small>
+                  {{ s.creditosAcreditados }}
+                  / {{ s.totalCreditos }} créditos
+                </small>
+
+              </div>
+
+              <button
+                type="button"
+                class="materia"
+                *ngFor="let m of s.materias"
+                [ngClass]="claseMateria(m)"
+                [class.seleccionada]="
+                  seleccionada?.idMat === m.idMat
+                "
+                [class.es-requisito]="
+                  esPrerrequisito(m.idMat)
+                "
+                [class.es-dependiente]="
+                  esDependiente(m.idMat)
+                "
+                (click)="seleccionar(m)">
+
+                <div class="materia-superior">
+
+                  <span>{{ m.idMat }}</span>
+
+                  <span>{{ m.creditos }} CR</span>
+
+                </div>
+
+                <strong class="materia-nombre">
+
+                  {{ m.nombreMat }}
+
+                </strong>
+
+                <div class="materia-nota">
+
+                  {{ nota(m.calificacionDefinitiva) }}
+
+                </div>
+
+                <small *ngIf="m.estadoAcademico === 'Cursando'">
+
+                  Promedio provisional
+
+                </small>
+
+                <div class="materia-estado">
+
+                  {{ m.estadoAcademico }}
+
+                </div>
+
+                <div class="materia-disponibilidad">
+
+                  {{ m.disponibilidad }}
+
+                </div>
+
+                <div class="materia-intentos">
+
+                  Intentos: {{ m.intentosConsumidos }}/3
+
+                </div>
+
+                <div
+                  class="relacion-etiqueta requisito"
+                  *ngIf="esPrerrequisito(m.idMat)">
+
+                  ↳ Prerrequisito
+
+                </div>
+
+                <div
+                  class="relacion-etiqueta dependiente"
+                  *ngIf="esDependiente(m.idMat)">
+
+                  ↳ Dependiente
+
+                </div>
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div
+          class="vacio"
+          *ngIf="!d.semestres.length">
+
+          No existen materias en este plan de estudios.
+
+        </div>
+
+      </div>
+
+      <!-- DETALLE DE MATERIA -->
+
+      <div
+        class="panel"
+        *ngIf="seleccionada as m">
+
+        <div class="encabezado">
+
+          <div>
+
+            <h2>{{ m.nombreMat }}</h2>
+
+            <p>
+              {{ m.idMat }} · Semestre {{ m.semestre }}
+            </p>
+
+          </div>
+
+          <button
+            class="boton secundario"
+            (click)="cerrarDetalle()">
+
+            Cerrar detalle
+
+          </button>
+
+        </div>
+
+        <div class="datos-grid">
+
+          <div class="dato">
+
+            <span>Créditos</span>
+
+            <strong>{{ m.creditos }}</strong>
+
+          </div>
+
+          <div class="dato">
+
+            <span>Estado académico</span>
+
+            <strong>{{ m.estadoAcademico }}</strong>
+
+          </div>
+
+          <div class="dato">
+
+            <span>Disponibilidad</span>
+
+            <strong>{{ m.disponibilidad }}</strong>
+
+          </div>
+
+          <div class="dato">
+
+            <span>Calificación registrada</span>
+
+            <strong>
+              {{ nota(m.calificacionDefinitiva) }}
+            </strong>
+
+          </div>
+
+          <div class="dato">
+
+            <span>Intentos consumidos</span>
+
+            <strong>{{ m.intentosConsumidos }}</strong>
+
+          </div>
+
+          <div class="dato">
+
+            <span>Intentos restantes</span>
+
+            <strong>{{ m.intentosDisponibles }}</strong>
+
+          </div>
+
+        </div>
+
+        <h3>Prerrequisitos</h3>
+
+        <div
+          class="vacio"
+          *ngIf="!m.prerrequisitos.length">
+
+          Esta materia no tiene prerrequisitos.
+
+        </div>
+
+        <div
+          class="relacion-fila"
+          *ngFor="let r of m.prerrequisitos">
+
+          <div>
+
+            <strong>{{ r.nombreMat }}</strong>
+
+            <small>{{ r.idMat }}</small>
+
+          </div>
+
+          <span
+            class="etiqueta"
+            [class.cumplido]="r.acreditado"
+            [class.no-cumplido]="!r.acreditado">
+
+            {{
+              r.acreditado
+                ? 'Acreditado'
+                : 'No acreditado'
+            }}
+
+          </span>
+
+        </div>
+
+        <h3>Materias dependientes</h3>
+
+        <div
+          class="vacio"
+          *ngIf="!dependientes.length">
+
+          No existen materias dependientes
+          dentro de esta retícula.
+
+        </div>
+
+        <button
+          class="relacion-fila navegable"
+          *ngFor="let dep of dependientes"
+          (click)="seleccionar(dep)">
+
+          <div>
+
+            <strong>{{ dep.nombreMat }}</strong>
+
+            <small>
+
+              {{ dep.idMat }}
+              · Semestre {{ dep.semestre }}
+
+            </small>
+
+          </div>
+
+          <span>Consultar →</span>
+
+        </button>
+
+      </div>
+
+      <p class="nota">
+
+        La disponibilidad académica no garantiza
+        una inscripción. También deben cumplirse
+        los periodos de inscripción, cupos, horarios
+        y demás requisitos administrativos.
+
+      </p>
+
+    </ng-container>
+
+  </ng-container>
+
+</div>

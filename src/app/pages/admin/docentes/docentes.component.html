@@ -1,0 +1,798 @@
+
+<div class="docentes-container">
+
+  <!-- ENCABEZADO -->
+
+  <div class="encabezado">
+
+    <div>
+      <h1>Gestión de docentes</h1>
+
+      <p>
+        Administra el personal académico de la universidad.
+      </p>
+    </div>
+
+    <ion-button (click)="nuevoDocente()">
+
+      <ion-icon
+        slot="start"
+        name="person-add-outline">
+      </ion-icon>
+
+      Nuevo docente
+
+    </ion-button>
+
+  </div>
+
+  <!-- MENSAJES -->
+
+  <div class="mensaje exito" *ngIf="mensajeExito">
+
+    <ion-icon name="checkmark-circle-outline"></ion-icon>
+
+    <span>{{ mensajeExito }}</span>
+
+    <button (click)="mensajeExito = ''">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
+
+  </div>
+
+  <div class="mensaje error" *ngIf="mensajeError">
+
+    <ion-icon name="alert-circle-outline"></ion-icon>
+
+    <span>{{ mensajeError }}</span>
+
+    <button (click)="mensajeError = ''">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
+
+  </div>
+
+  <!-- ESTADÍSTICAS -->
+
+  <div class="estadisticas">
+
+    <div class="tarjeta">
+
+      <div class="icono azul">
+        <ion-icon name="people-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Total de docentes</span>
+        <h2>{{ totalDocentes }}</h2>
+      </div>
+
+    </div>
+
+    <div class="tarjeta">
+
+      <div class="icono verde">
+        <ion-icon name="checkmark-circle-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Docentes activos</span>
+        <h2>{{ docentesActivos }}</h2>
+      </div>
+
+    </div>
+
+    <div class="tarjeta">
+
+      <div class="icono rojo">
+        <ion-icon name="close-circle-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Docentes inactivos</span>
+        <h2>{{ docentesInactivos }}</h2>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- LISTADO -->
+
+  <div class="panel-tabla">
+
+    <div class="filtros">
+
+      <div class="buscador">
+
+        <ion-icon name="search-outline"></ion-icon>
+
+        <input
+          type="text"
+          placeholder="Buscar por nombre o clave..."
+          [(ngModel)]="busqueda">
+
+      </div>
+
+      <select [(ngModel)]="filtroEstado">
+
+        <option value="Todos">Todos los estados</option>
+        <option value="Activo">Activos</option>
+        <option value="Inactivo">Inactivos</option>
+
+      </select>
+
+      <select [(ngModel)]="filtroCargo">
+
+        <option value="Todos">Todos los cargos</option>
+        <option value="Docente">Docente</option>
+        <option value="Jefe">Jefe</option>
+
+      </select>
+
+      <button
+        class="btn-recargar"
+        title="Actualizar listado"
+        [disabled]="cargando"
+        (click)="cargarDocentes()">
+
+        <ion-icon name="refresh-outline"></ion-icon>
+
+      </button>
+
+    </div>
+
+    <!-- CARGANDO -->
+
+    <div class="sin-registros" *ngIf="cargando">
+
+      <ion-spinner name="crescent"></ion-spinner>
+
+      <p>Cargando docentes...</p>
+
+    </div>
+
+    <!-- TABLA -->
+
+    <div class="tabla-responsive" *ngIf="!cargando">
+
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>Clave</th>
+            <th>Docente</th>
+            <th>Cargo</th>
+            <th>Tipo de contrato</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let docente of docentesFiltrados">
+
+            <td class="clave">
+              {{ docente.clave }}
+            </td>
+
+            <td>
+
+              <div class="persona">
+
+                <div class="avatar">
+                  {{ obtenerIniciales(docente) }}
+                </div>
+
+                <div>
+
+                  <strong>
+                    {{ nombreCompleto(docente) }}
+                  </strong>
+
+                  <small>
+                    {{ docente.correoInstitucional || 'Sin correo' }}
+                  </small>
+
+                </div>
+
+              </div>
+
+            </td>
+
+            <td>{{ docente.cargo }}</td>
+
+            <td>
+              {{ docente.tiposDocente || 'Sin contrato vigente' }}
+            </td>
+
+            <td>
+
+              <span
+                class="estado"
+                [class.activo]="docente.estado === 'Activo'"
+                [class.inactivo]="docente.estado === 'Inactivo'">
+
+                {{ docente.estado }}
+
+              </span>
+
+            </td>
+
+            <td>
+
+              <div class="acciones">
+
+                <button
+                  class="btn-ver"
+                  title="Consultar docente"
+                  [disabled]="cargandoDetalle"
+                  (click)="verDocente(docente)">
+
+                  <ion-icon name="eye-outline"></ion-icon>
+
+                </button>
+
+                <button
+                  class="btn-editar"
+                  title="Editar docente"
+                  [disabled]="cargandoDetalle"
+                  (click)="editarDocente(docente)">
+
+                  <ion-icon name="create-outline"></ion-icon>
+
+                </button>
+
+                <button
+                  *ngIf="docente.estado === 'Activo'"
+                  class="btn-eliminar"
+                  title="Dar de baja"
+                  (click)="confirmarEliminar(docente)">
+
+                  <ion-icon name="trash-outline"></ion-icon>
+
+                </button>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+      <div
+        class="sin-registros"
+        *ngIf="docentesFiltrados.length === 0">
+
+        <ion-icon name="people-outline"></ion-icon>
+
+        <h3>No se encontraron docentes</h3>
+
+        <p>No existen registros que coincidan.</p>
+
+      </div>
+
+    </div>
+
+    <div class="pie-tabla">
+
+      Mostrando {{ docentesFiltrados.length }}
+      de {{ totalDocentes }} docentes.
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- MODAL REGISTRAR Y EDITAR -->
+
+<div class="modal-fondo" *ngIf="modalFormulario">
+
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Formulario de docente">
+
+    <div class="modal-header">
+
+      <ion-icon name="person-outline"></ion-icon>
+
+      <div>
+
+        <h2>
+          {{ modoEdicion ? 'Editar docente' : 'Registrar nuevo docente' }}
+        </h2>
+
+        <p>Sistema de Gestión Universitaria</p>
+
+      </div>
+
+      <button
+        class="cerrar"
+        [disabled]="guardando"
+        (click)="cerrarFormulario()">
+
+        <ion-icon name="close-outline"></ion-icon>
+
+      </button>
+
+    </div>
+
+    <form
+      class="modal-body"
+      id="form-docente"
+      (ngSubmit)="guardarDocente()">
+
+      <div class="mensaje error" *ngIf="errorFormulario">
+        {{ errorFormulario }}
+      </div>
+
+      <h3>1. Datos personales</h3>
+
+      <div class="form-grid">
+
+        <div class="campo">
+
+          <label>Clave del docente *</label>
+
+          <input
+            name="clave"
+            maxlength="10"
+            placeholder="DOC002"
+            [readonly]="modoEdicion"
+            [(ngModel)]="formulario.clave"
+            required>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Primer nombre *</label>
+
+          <input
+            name="nombre"
+            maxlength="40"
+            [(ngModel)]="formulario.nombre"
+            required>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Segundo nombre</label>
+
+          <input
+            name="segundoNombre"
+            maxlength="40"
+            [(ngModel)]="formulario.sNombreDocente">
+
+        </div>
+
+        <div class="campo">
+
+          <label>Apellido paterno *</label>
+
+          <input
+            name="apePat"
+            maxlength="40"
+            [(ngModel)]="formulario.ape_Pat"
+            required>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Apellido materno *</label>
+
+          <input
+            name="apeMat"
+            maxlength="40"
+            [(ngModel)]="formulario.ape_Mat"
+            required>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Fecha de nacimiento *</label>
+
+          <input
+            type="date"
+            name="fecha"
+            [(ngModel)]="formulario.fecha_Nacimiento"
+            required>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Género *</label>
+
+          <select
+            name="genero"
+            [(ngModel)]="formulario.Genero">
+
+            <option value="H">Hombre</option>
+            <option value="M">Mujer</option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+      <h3>2. Datos de contacto</h3>
+
+      <div class="form-grid">
+
+        <div class="campo">
+
+          <label>Teléfono *</label>
+
+          <input
+            type="tel"
+            name="telefono"
+            maxlength="10"
+            [(ngModel)]="formulario.telefono"
+            required>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Correo institucional *</label>
+
+          <input
+            type="email"
+            name="correo"
+            maxlength="100"
+            [(ngModel)]="formulario.correoInstitucional"
+            required>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Calle *</label>
+
+          <input
+            name="calle"
+            maxlength="50"
+            [(ngModel)]="formulario.calle"
+            required>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Colonia *</label>
+
+          <input
+            name="colonia"
+            maxlength="50"
+            [(ngModel)]="formulario.colonia"
+            required>
+
+        </div>
+
+      </div>
+
+      <h3>3. Información laboral</h3>
+
+      <div class="form-grid">
+
+        <div class="campo">
+
+          <label>Cargo *</label>
+
+          <select
+            name="cargo"
+            [(ngModel)]="formulario.cargo">
+
+            <option value="Docente">Docente</option>
+            <option value="Jefe">Jefe</option>
+
+          </select>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Estado *</label>
+
+          <select
+            name="estado"
+            [(ngModel)]="formulario.estado">
+
+            <option value="Activo">Activo</option>
+            <option value="Inactivo">Inactivo</option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+    </form>
+
+    <div class="modal-footer">
+
+      <button
+        class="btn-secundario"
+        [disabled]="guardando"
+        (click)="cerrarFormulario()">
+
+        Cancelar
+
+      </button>
+
+      <button
+        class="btn-primario"
+        type="submit"
+        form="form-docente"
+        [disabled]="guardando">
+
+        <ion-icon name="save-outline"></ion-icon>
+
+        {{ guardando ? 'Guardando...' : 'Guardar docente' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- MODAL CONSULTAR -->
+
+<div class="modal-fondo" *ngIf="modalDetalle">
+
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Información del docente"
+    *ngIf="docenteSeleccionado as d">
+
+    <div class="modal-header">
+
+      <ion-icon name="person-outline"></ion-icon>
+
+      <div>
+        <h2>Información del docente</h2>
+        <p>Consulta del expediente académico</p>
+      </div>
+
+      <button class="cerrar" (click)="cerrarDetalle()">
+
+        <ion-icon name="close-outline"></ion-icon>
+
+      </button>
+
+    </div>
+
+    <div class="modal-body">
+
+      <div class="perfil-docente">
+
+        <div class="avatar-grande">
+
+          {{ obtenerIniciales(d) }}
+
+        </div>
+
+        <div>
+
+          <h2>{{ nombreCompleto(d) }}</h2>
+
+          <p>{{ d.clave }} · {{ d.cargo }}</p>
+
+          <span
+            class="estado"
+            [class.activo]="d.estado === 'Activo'"
+            [class.inactivo]="d.estado === 'Inactivo'">
+
+            {{ d.estado }}
+
+          </span>
+
+        </div>
+
+      </div>
+
+      <h3>Datos personales</h3>
+
+      <div class="detalle-grid">
+
+        <div>
+          <small>Clave</small>
+          <strong>{{ d.clave }}</strong>
+        </div>
+
+        <div>
+          <small>Fecha de nacimiento</small>
+          <strong>{{ d.fecha_Nacimiento }}</strong>
+        </div>
+
+        <div>
+          <small>Género</small>
+          <strong>{{ d.Genero === 'H' ? 'Hombre' : 'Mujer' }}</strong>
+        </div>
+
+        <div>
+          <small>Cargo</small>
+          <strong>{{ d.cargo }}</strong>
+        </div>
+
+      </div>
+
+      <h3>Datos de contacto</h3>
+
+      <div class="detalle-grid">
+
+        <div>
+          <small>Teléfono</small>
+          <strong>{{ d.telefono || 'Sin registro' }}</strong>
+        </div>
+
+        <div>
+          <small>Correo institucional</small>
+          <strong>{{ d.correoInstitucional || 'Sin registro' }}</strong>
+        </div>
+
+        <div>
+          <small>Calle</small>
+          <strong>{{ d.calle || 'Sin registro' }}</strong>
+        </div>
+
+        <div>
+          <small>Colonia</small>
+          <strong>{{ d.colonia || 'Sin registro' }}</strong>
+        </div>
+
+      </div>
+
+      <h3>Historial de contratos</h3>
+
+      <div
+        class="sin-registros"
+        *ngIf="!d.contratos?.length">
+
+        <ion-icon name="document-text-outline"></ion-icon>
+
+        <p>El docente no tiene contratos registrados.</p>
+
+      </div>
+
+      <div
+        class="contrato"
+        *ngFor="let contrato of d.contratos">
+
+        <div>
+
+          <strong>{{ contrato.RolDocente }}</strong>
+
+          <p>Folio: {{ contrato.folio }}</p>
+
+          <p>Área: {{ contrato.Nombre_Area }}</p>
+
+          <p>
+            {{ contrato.fechaInicio }}
+            al {{ contrato.fechaFin }}
+          </p>
+
+          <p>Horas: {{ contrato.Horas }}</p>
+
+        </div>
+
+        <span
+          class="estado"
+          [class.activo]="contrato.status === 'Activo'"
+          [class.inactivo]="contrato.status === 'Inactivo'">
+
+          {{ contrato.status }}
+
+        </span>
+
+      </div>
+
+    </div>
+
+    <div class="modal-footer">
+
+      <button
+        class="btn-secundario"
+        (click)="cerrarDetalle()">
+
+        Cerrar
+
+      </button>
+
+      <button
+        class="btn-primario"
+        [disabled]="cargandoDetalle"
+        (click)="editarDocente(d)">
+
+        <ion-icon name="create-outline"></ion-icon>
+
+        Editar docente
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- MODAL BAJA LÓGICA -->
+
+<div class="modal-fondo" *ngIf="modalEliminar">
+
+  <div
+    class="modal modal-pequeno"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Confirmar baja">
+
+    <div class="confirmacion">
+
+      <div class="icono-alerta">
+
+        <ion-icon name="trash-outline"></ion-icon>
+
+      </div>
+
+      <h2>Dar de baja al docente</h2>
+
+      <p>
+        ¿Estás seguro de que deseas dar de baja a
+        <strong>
+          {{ docenteEliminar ? nombreCompleto(docenteEliminar) : '' }}
+        </strong>?
+      </p>
+
+      <p>
+        El registro quedará inactivo y se conservará
+        su historial académico y laboral.
+      </p>
+
+    </div>
+
+    <div class="modal-footer">
+
+      <button
+        class="btn-secundario"
+        [disabled]="guardando"
+        (click)="cancelarEliminar()">
+
+        Cancelar
+
+      </button>
+
+      <button
+        class="btn-peligro"
+        [disabled]="guardando"
+        (click)="eliminarDocente()">
+
+        {{ guardando ? 'Procesando...' : 'Confirmar baja' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

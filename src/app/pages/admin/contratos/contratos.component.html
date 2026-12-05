@@ -1,0 +1,411 @@
+
+<section class="modulo">
+
+  <div class="encabezado">
+
+    <div>
+      <h1>Gestión de contratos docentes</h1>
+      <p>Administra la contratación del personal académico.</p>
+    </div>
+
+    <button class="btn primario" (click)="abrirNuevo()">
+      + Nuevo contrato
+    </button>
+
+  </div>
+
+  <div class="estadisticas">
+
+    <div class="tarjeta">
+      <span>Total de contratos</span>
+      <strong>{{ contratos.length }}</strong>
+    </div>
+
+    <div class="tarjeta verde">
+      <span>Contratos vigentes</span>
+      <strong>{{ vigentes }}</strong>
+    </div>
+
+    <div class="tarjeta">
+      <span>Contratos finalizados</span>
+      <strong>{{ finalizados }}</strong>
+    </div>
+
+    <div class="tarjeta roja">
+      <span>Contratos vencidos</span>
+      <strong>{{ vencidos }}</strong>
+    </div>
+
+  </div>
+
+  <div class="alerta exito" *ngIf="mensaje">
+    {{ mensaje }}
+    <button (click)="mensaje = ''">×</button>
+  </div>
+
+  <div class="alerta peligro" *ngIf="error && !modal">
+    {{ error }}
+    <button (click)="error = ''">×</button>
+  </div>
+
+  <div class="nota" *ngIf="programados > 0">
+    Existen {{ programados }} contratos programados.
+  </div>
+
+  <div class="panel">
+
+    <div class="filtros">
+
+      <input
+        type="search"
+        placeholder="Buscar contrato o docente..."
+        [(ngModel)]="busqueda"
+      >
+
+      <select [(ngModel)]="filtroTipo">
+        <option value="">Todos los tipos</option>
+        <option value="Base">Base</option>
+        <option value="Interinato">Interinato</option>
+        <option value="Honorario">Honorario</option>
+      </select>
+
+      <select [(ngModel)]="filtroVigencia">
+        <option value="">Todas las vigencias</option>
+        <option value="Vigente">Vigente</option>
+        <option value="Programado">Programado</option>
+        <option value="Vencido">Vencido</option>
+        <option value="Finalizado">Finalizado</option>
+      </select>
+
+      <button
+        class="btn secundario"
+        [disabled]="cargando"
+        (click)="cargar()">
+        Actualizar
+      </button>
+
+    </div>
+
+    <div class="vacio" *ngIf="cargando">
+      Cargando contratos...
+    </div>
+
+    <div
+      class="vacio"
+      *ngIf="!cargando && contratosFiltrados.length === 0">
+      No se encontraron contratos.
+    </div>
+
+    <div
+      class="tabla-contenedor"
+      *ngIf="!cargando && contratosFiltrados.length > 0">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Folio</th>
+            <th>Docente</th>
+            <th>Área</th>
+            <th>Tipo</th>
+            <th>Horas</th>
+            <th>Inicio</th>
+            <th>Fin</th>
+            <th>Vigencia</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let c of contratosFiltrados">
+
+            <td class="clave">{{ c.folio }}</td>
+
+            <td>
+              <strong>{{ c.docente }}</strong>
+              <div class="texto-secundario">
+                {{ c.fk_condoc }}
+              </div>
+            </td>
+
+            <td>{{ c.area }}</td>
+            <td>{{ c.RolDocente }}</td>
+            <td>{{ c.Horas }}</td>
+            <td>{{ c.fechaInicio }}</td>
+            <td>{{ c.fechaFin || 'Indefinido' }}</td>
+
+            <td>
+              <span
+                class="estado"
+                [class.activo]="c.vigencia === 'Vigente'"
+                [class.inactivo]="c.vigencia === 'Vencido'"
+                [class.pendiente]="c.vigencia === 'Programado'">
+                {{ c.vigencia }}
+              </span>
+            </td>
+
+            <td>
+              <div class="acciones">
+
+                <button
+                  class="btn azul"
+                  (click)="abrirDetalle(c)">
+                  Ver
+                </button>
+
+                <button
+                  *ngIf="c.status === 'Activo'
+                    && c.vigencia !== 'Programado'"
+                  class="btn rojo"
+                  (click)="abrirFinalizar(c)">
+                  Finalizar
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <div class="pie">
+      Mostrando {{ contratosFiltrados.length }}
+      de {{ contratos.length }} contratos.
+    </div>
+
+  </div>
+
+</section>
+
+<!-- Ventanas modales -->
+
+<div class="modal-fondo" *ngIf="modal">
+
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-contrato">
+
+    <div class="modal-cabecera">
+
+      <h2 id="titulo-modal-contrato">
+        {{ modal === 'nuevo' ? 'Registrar contrato' :
+           modal === 'finalizar' ? 'Finalizar contrato' :
+           'Información del contrato' }}
+      </h2>
+
+      <button
+        aria-label="Cerrar"
+        [disabled]="guardando"
+        (click)="cerrarModal()">×</button>
+
+    </div>
+
+    <div class="modal-cuerpo">
+
+      <div class="alerta peligro" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <!-- Nuevo contrato -->
+
+      <form
+        *ngIf="modal === 'nuevo'"
+        (ngSubmit)="guardarContrato()">
+
+        <label>Folio del contrato *</label>
+        <input
+          name="folio"
+          [(ngModel)]="formulario.folio"
+          maxlength="10"
+          required
+        >
+
+        <label>Docente *</label>
+        <select
+          name="docente"
+          [(ngModel)]="formulario.fk_condoc"
+          required>
+
+          <option value="">Seleccionar docente</option>
+
+          <option
+            *ngFor="let d of docentesDisponibles"
+            [value]="d.clave">
+            {{ d.clave }} - {{ nombreDocente(d) }}
+          </option>
+
+        </select>
+
+        <div
+          class="nota"
+          *ngIf="docentesDisponibles.length === 0">
+          No hay docentes disponibles para contratación.
+          Verifica que tengan un área activa y no cuenten
+          con otro contrato activo.
+        </div>
+
+        <label>Área académica</label>
+        <input [value]="areaSeleccionada" readonly>
+
+        <label>Tipo de contrato *</label>
+        <select
+          name="tipo"
+          [(ngModel)]="formulario.RolDocente">
+
+          <option value="Base">Base</option>
+          <option value="Interinato">Interinato</option>
+          <option value="Honorario">Honorario</option>
+
+        </select>
+
+        <label>Horas semanales *</label>
+        <input
+          type="number"
+          name="horas"
+          [(ngModel)]="formulario.Horas"
+          min="1"
+          max="168"
+          required
+        >
+
+        <label>Fecha de inicio *</label>
+        <input
+          type="date"
+          name="inicio"
+          [(ngModel)]="formulario.fechaInicio"
+          required
+        >
+
+        <label>
+          Fecha de finalización
+          {{ formulario.RolDocente !== 'Base' ? '*' : '(Opcional)' }}
+        </label>
+
+        <input
+          type="date"
+          name="fin"
+          [(ngModel)]="formulario.fechaFin"
+          [min]="formulario.fechaInicio"
+          [required]="formulario.RolDocente !== 'Base'"
+        >
+
+        <div class="nota">
+          <strong>Control de asistencia:</strong>
+          {{ requiereAsistencia
+            ? 'Obligatorio para este tipo de contrato.'
+            : 'No obligatorio para este tipo de contrato.' }}
+        </div>
+
+        <div class="modal-pie">
+
+          <button
+            type="button"
+            class="btn secundario"
+            [disabled]="guardando"
+            (click)="cerrarModal()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn primario"
+            [disabled]="guardando">
+            {{ guardando ? 'Guardando...' : 'Registrar contrato' }}
+          </button>
+
+        </div>
+
+      </form>
+
+      <!-- Detalle del contrato -->
+
+      <div *ngIf="modal === 'detalle' && seleccionado">
+
+        <h3>Contrato {{ seleccionado.folio }}</h3>
+
+        <p>Docente: {{ seleccionado.docente }}</p>
+        <p>Área: {{ seleccionado.area }}</p>
+        <p>Tipo: {{ seleccionado.RolDocente }}</p>
+        <p>Horas semanales: {{ seleccionado.Horas }}</p>
+        <p>Inicio: {{ seleccionado.fechaInicio }}</p>
+        <p>Fin: {{ seleccionado.fechaFin || 'Indefinido' }}</p>
+        <p>Estado: {{ seleccionado.status }}</p>
+        <p>Vigencia: {{ seleccionado.vigencia }}</p>
+
+        <p>
+          Asistencia obligatoria:
+          {{ seleccionado.requiereAsistencia ? 'Sí' : 'No' }}
+        </p>
+
+        <div class="modal-pie">
+          <button
+            class="btn primario"
+            (click)="cerrarModal()">
+            Cerrar
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Finalizar contrato -->
+
+      <form
+        *ngIf="modal === 'finalizar' && seleccionado"
+        (ngSubmit)="finalizarContrato()">
+
+        <h3>Contrato {{ seleccionado.folio }}</h3>
+
+        <p>Docente: {{ seleccionado.docente }}</p>
+        <p>Tipo: {{ seleccionado.RolDocente }}</p>
+
+        <div class="nota">
+          Al finalizar el contrato se conservará su información
+          en el historial laboral del docente.
+        </div>
+
+        <br>
+
+        <label>Fecha efectiva de finalización *</label>
+
+        <input
+          type="date"
+          name="fechaFinalizacion"
+          [(ngModel)]="fechaFinalizacion"
+          [min]="seleccionado.fechaInicio"
+          [max]="fechaMaximaFinalizacion"
+          required
+        >
+
+        <div class="modal-pie">
+
+          <button
+            type="button"
+            class="btn secundario"
+            [disabled]="guardando"
+            (click)="cerrarModal()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn rojo"
+            [disabled]="guardando">
+            Confirmar finalización
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>

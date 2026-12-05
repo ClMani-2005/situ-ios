@@ -1,0 +1,1086 @@
+<ion-content [fullscreen]="true">
+
+  <div class="portal">
+
+    <!-- MENÚ MÓVIL -->
+
+    <div
+      class="fondo-menu"
+      *ngIf="menuAbierto"
+      (click)="menuAbierto = false">
+    </div>
+
+    <!-- MENÚ LATERAL -->
+
+    <aside
+      class="sidebar"
+      [class.abierto]="menuAbierto">
+
+      <div class="marca">
+
+        <div class="logo">U</div>
+
+        <div>
+          <strong>Universidad</strong>
+          <small>Sistema académico</small>
+        </div>
+
+      </div>
+
+      <div class="usuario-sidebar">
+
+        <div class="avatar">
+          {{ iniciales }}
+        </div>
+
+        <strong>{{ nombreCompleto }}</strong>
+
+        <small>
+          {{ datos?.alumno?.nControl || 'Alumno' }}
+        </small>
+
+        <span class="rol">ALUMNO</span>
+
+      </div>
+
+      <div class="menu-titulo">
+        PORTAL ALUMNO
+      </div>
+
+      <nav class="navegacion">
+
+        <button
+          *ngFor="let item of menu"
+          class="menu-item"
+          [class.activo]="seccionActual === item.nombre"
+          [disabled]="cargando || cerrandoSesion"
+          (click)="cambiarSeccion(item.nombre)">
+
+          <span class="menu-icono">
+            {{ item.icono }}
+          </span>
+
+          {{ item.nombre }}
+
+        </button>
+
+      </nav>
+
+      <div class="sidebar-pie">
+
+        <div class="menu-titulo">
+          SEGURIDAD
+        </div>
+
+        <button
+          class="menu-item"
+          [disabled]="cargando || cerrandoSesion"
+          (click)="cambiarPassword()">
+
+          <span class="menu-icono">⚿</span>
+          Cambiar contraseña
+
+        </button>
+
+        <button
+          class="menu-item cerrar-sesion"
+          [disabled]="cargando || cerrandoSesion"
+          (click)="cerrarSesion()">
+
+          <span class="menu-icono">↪</span>
+
+          {{
+            cerrandoSesion
+              ? 'Cerrando sesión...'
+              : 'Cerrar sesión'
+          }}
+
+        </button>
+
+        <div class="version">
+          Portal alumno · V1.0
+        </div>
+
+      </div>
+
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+
+    <main class="contenido">
+
+      <header class="encabezado">
+
+        <div class="encabezado-titulo">
+
+          <button
+            class="boton-menu"
+            (click)="menuAbierto = !menuAbierto">
+
+            ☰
+
+          </button>
+
+          <div>
+
+            <h1>{{ seccionActual }}</h1>
+
+            <p>Sistema de gestión universitaria</p>
+
+          </div>
+
+        </div>
+
+        <button
+          *ngIf="
+            seccionActual !== 'Mi Kardex' &&
+            seccionActual !== 'Mi retícula'
+          "
+          class="boton secundario"
+          [disabled]="cargando || cerrandoSesion"
+          (click)="actualizar()">
+
+          ↻ Actualizar
+
+        </button>
+
+      </header>
+
+      <!-- MENSAJES -->
+
+      <div class="mensaje-error" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <div class="cargando" *ngIf="cargando">
+
+        <div class="spinner"></div>
+
+        Consultando información académica...
+
+      </div>
+
+      <ng-container *ngIf="datos as d">
+
+        <!-- SELECTOR DE PERIODO -->
+
+        <div class="panel filtros-periodo"
+          *ngIf="
+            seccionActual !== 'Mi Kardex' &&
+            seccionActual !== 'Mi retícula'
+        ">
+
+          <div class="campo">
+
+            <label>Periodo escolar</label>
+
+            <select
+              [ngModel]="periodoSeleccionado"
+              [disabled]="cargando || !d.periodos.length"
+              (ngModelChange)="cambiarPeriodo($event)">
+
+              <option
+                value=""
+                *ngIf="!d.periodos.length">
+
+                Sin periodos registrados
+
+              </option>
+
+              <option
+                *ngFor="let p of d.periodos"
+                [value]="p.idPeriodo">
+
+                {{ p.nombrePeriodo }} — {{ p.estado }}
+
+              </option>
+
+            </select>
+
+          </div>
+
+          <div class="campo">
+
+            <label>Carrera</label>
+
+            <select
+              [(ngModel)]="carreraSeleccionada"
+              [disabled]="cargando || !d.carreras.length">
+
+              <option
+                value=""
+                *ngIf="!d.carreras.length">
+
+                Sin carrera asignada
+
+              </option>
+
+              <option
+                *ngFor="let c of d.carreras"
+                [value]="c.claveCarrera">
+
+                {{ c.claveCarrera }}
+
+              </option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <!-- INICIO -->
+
+        <section *ngIf="seccionActual === 'Inicio'">
+
+          <div class="bienvenida">
+
+            <div>
+
+              <small>PORTAL ACADÉMICO</small>
+
+              <h2>Bienvenido, {{ d.alumno.nombre }}</h2>
+
+              <p>
+                Consulta tu información y da seguimiento
+                a tu trayectoria académica.
+              </p>
+
+              <span>
+                {{ periodoActual?.nombrePeriodo
+                    || 'Sin periodo registrado' }}
+              </span>
+
+            </div>
+
+            <div class="bienvenida-icono">🎓</div>
+
+          </div>
+
+          <h2 class="titulo-seccion">
+            Resumen académico general
+          </h2>
+
+          <div class="indicadores">
+
+            <div class="indicador">
+
+              <span>Promedio de acreditadas</span>
+
+              <strong class="azul">
+                {{ nota(d.resumen.promedio) }}
+              </strong>
+
+              <small>Historial académico</small>
+
+            </div>
+
+            <div class="indicador">
+
+              <span>Materias aprobadas</span>
+
+              <strong class="verde">
+                {{ d.resumen.materiasAprobadas }}
+              </strong>
+
+              <small>Materias distintas</small>
+
+            </div>
+
+            <div class="indicador">
+
+              <span>Intentos reprobados</span>
+
+              <strong class="rojo">
+                {{ d.resumen.intentosReprobados }}
+              </strong>
+
+              <small>Historial completo</small>
+
+            </div>
+
+            <div class="indicador">
+
+              <span>Materias cursando</span>
+
+              <strong class="azul">
+                {{ d.resumen.cursando }}
+              </strong>
+
+              <small>Evaluaciones pendientes</small>
+
+            </div>
+
+          </div>
+
+          <div class="panel">
+
+            <h2>Avance curricular</h2>
+
+            <ng-container
+              *ngIf="carreraActual?.avance as avance;
+                     else sinAvance">
+
+              <p>
+                {{ carreraActual?.nombreReticula }}
+              </p>
+
+              <div class="progreso-info">
+
+                <span>Materias acreditadas</span>
+
+                <strong>
+                  {{ avance.materiasAcreditadas }}
+                  / {{ avance.totalMaterias }}
+                </strong>
+
+              </div>
+
+              <div class="barra-progreso">
+
+                <div
+                  [style.width.%]="
+                    porcentaje(avance.porcentajeMaterias)
+                  ">
+                </div>
+
+              </div>
+
+              <p class="porcentaje">
+                {{ avance.porcentajeMaterias }} %
+              </p>
+
+              <div class="progreso-info">
+
+                <span>Créditos acreditados</span>
+
+                <strong>
+                  {{ avance.creditosAcreditados }}
+                  / {{ avance.totalCreditos }}
+                </strong>
+
+              </div>
+
+              <div class="barra-progreso creditos">
+
+                <div
+                  [style.width.%]="
+                    porcentaje(avance.porcentajeCreditos)
+                  ">
+                </div>
+
+              </div>
+
+              <p class="porcentaje">
+                {{ avance.porcentajeCreditos }} %
+              </p>
+
+            </ng-container>
+
+            <ng-template #sinAvance>
+
+              <div class="vacio">
+                No tienes una retícula asignada.
+              </div>
+
+            </ng-template>
+
+          </div>
+
+          <h2 class="titulo-seccion">
+            Resumen del periodo seleccionado
+          </h2>
+
+          <div class="indicadores">
+
+            <div class="indicador">
+
+              <span>Inscripciones</span>
+
+              <strong>
+                {{ d.resumenPeriodo.inscripciones }}
+              </strong>
+
+            </div>
+
+            <div class="indicador">
+
+              <span>Aprobadas</span>
+
+              <strong class="verde">
+                {{ d.resumenPeriodo.aprobadas }}
+              </strong>
+
+            </div>
+
+            <div class="indicador">
+
+              <span>Reprobadas</span>
+
+              <strong class="rojo">
+                {{ d.resumenPeriodo.reprobadas }}
+              </strong>
+
+            </div>
+
+            <div class="indicador">
+
+              <span>Bajas</span>
+
+              <strong>
+                {{ d.resumenPeriodo.bajas }}
+              </strong>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- MIS MATERIAS -->
+
+        <section
+          *ngIf="seccionActual === 'Mis materias'">
+
+          <div class="panel">
+
+            <h2>Materias inscritas</h2>
+
+            <div class="filtros">
+
+              <div class="campo">
+
+                <label>Buscar materia</label>
+
+                <input
+                  type="text"
+                  [(ngModel)]="filtroMateria"
+                  placeholder="Materia, docente o grupo">
+
+              </div>
+
+              <div class="campo">
+
+                <label>Estado académico</label>
+
+                <select [(ngModel)]="filtroEstado">
+
+                  <option value="">Todos</option>
+                  <option value="Cursando">Cursando</option>
+                  <option value="Aprobada">Aprobada</option>
+                  <option value="Reprobada">Reprobada</option>
+                  <option value="Baja">Baja</option>
+
+                </select>
+
+              </div>
+
+            </div>
+
+            <div class="tabla-contenedor">
+
+              <table>
+
+                <thead>
+
+                  <tr>
+                    <th>Materia</th>
+                    <th>Docente</th>
+                    <th>Grupo</th>
+                    <th>Créditos</th>
+                    <th>Estado</th>
+                    <th>Calificación</th>
+                    <th>Acciones</th>
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  <tr *ngFor="let m of materiasFiltradas">
+
+                    <td>
+
+                      <strong>{{ m.nombreMat }}</strong>
+
+                      <small>{{ m.idMat }}</small>
+
+                    </td>
+
+                    <td>{{ m.nombreDocente }}</td>
+
+                    <td>{{ m.nombreGrupo }}</td>
+
+                    <td>{{ m.creditos }}</td>
+
+                    <td>
+
+                      <span
+                        class="estado"
+                        [ngClass]="
+                          claseEstado(m.estadoAcademico)
+                        ">
+
+                        {{ m.estadoAcademico }}
+
+                      </span>
+
+                    </td>
+
+                    <td>
+
+                      {{
+                        nota(
+                          m.calificacionSegunda
+                          ?? m.calificacion
+                        )
+                      }}
+
+                    </td>
+
+                    <td>
+
+                      <button
+                        class="boton pequeno"
+                        [disabled]="cargando"
+                        (click)="verCalificaciones(m.idKardex)">
+
+                        Ver notas
+
+                      </button>
+
+                    </td>
+
+                  </tr>
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+            <div
+              class="vacio"
+              *ngIf="!materiasFiltradas.length">
+
+              No se encontraron materias.
+
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- MI HORARIO -->
+
+        <section
+          *ngIf="seccionActual === 'Mi horario'">
+
+          <div class="panel">
+
+            <div class="panel-encabezado">
+
+              <div>
+
+                <h2>Horario académico</h2>
+
+                <p>
+                  {{ periodoActual?.nombrePeriodo }}
+                </p>
+
+              </div>
+
+              <div class="botones-vista">
+
+                <button
+                  class="boton secundario"
+                  [class.seleccionado]="
+                    vistaHorario === 'semanal'
+                  "
+                  (click)="vistaHorario = 'semanal'">
+
+                  Semanal
+
+                </button>
+
+                <button
+                  class="boton secundario"
+                  [class.seleccionado]="
+                    vistaHorario === 'lista'
+                  "
+                  (click)="vistaHorario = 'lista'">
+
+                  Lista
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <div
+              class="horario-scroll"
+              *ngIf="vistaHorario === 'semanal'">
+
+              <div class="horario-semanal">
+
+                <div
+                  class="dia"
+                  *ngFor="let dia of dias">
+
+                  <div class="dia-titulo">
+
+                    {{ dia.nombre }}
+
+                  </div>
+
+                  <div
+                    class="bloque-horario"
+                    *ngFor="let h of horarioDia(dia.clave)">
+
+                    <strong>{{ h.hora }}</strong>
+
+                    <b>{{ h.nombreMat }}</b>
+
+                    <span>{{ h.nomSalon }}</span>
+
+                    <small>{{ h.nombreEdificio }}</small>
+
+                    <small>{{ h.nombreGrupo }}</small>
+
+                  </div>
+
+                  <div
+                    class="dia-vacio"
+                    *ngIf="!horarioDia(dia.clave).length">
+
+                    Sin clases
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <div
+              class="tabla-contenedor"
+              *ngIf="vistaHorario === 'lista'">
+
+              <table>
+
+                <thead>
+
+                  <tr>
+                    <th>Materia</th>
+                    <th>Días</th>
+                    <th>Horario</th>
+                    <th>Salón</th>
+                    <th>Edificio</th>
+                    <th>Docente</th>
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  <tr
+                    *ngFor="let h of datosMaterias?.horarios">
+
+                    <td>{{ h.nombreMat }}</td>
+                    <td>{{ h.dias }}</td>
+                    <td>{{ h.hora }}</td>
+                    <td>{{ h.nomSalon }}</td>
+                    <td>{{ h.nombreEdificio }}</td>
+                    <td>{{ h.nombreDocente }}</td>
+
+                  </tr>
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+            <div
+              class="vacio"
+              *ngIf="!datosMaterias?.horarios?.length">
+
+              No existen horarios para este periodo.
+
+            </div>
+
+            <p class="nota-informativa">
+              Las bajas académicas no aparecen en el horario.
+              Los periodos anteriores conservan sus bloques
+              registrados.
+            </p>
+
+          </div>
+
+        </section>
+
+        <!-- MIS CALIFICACIONES -->
+
+        <section
+          *ngIf="seccionActual === 'Mis calificaciones'">
+
+          <div class="panel">
+
+            <h2>Consulta de calificaciones</h2>
+
+            <div class="campo">
+
+              <label>Selecciona una materia</label>
+
+              <select [(ngModel)]="materiaSeleccionada">
+
+                <option
+                  value=""
+                  *ngIf="!datosCalificaciones?.materias?.length">
+
+                  Sin materias registradas
+
+                </option>
+
+                <option
+                  *ngFor="let m of datosCalificaciones?.materias"
+                  [value]="m.idKardex">
+
+                  {{ m.nombreMat }} — {{ m.nombreGrupo }}
+
+                </option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+          <ng-container *ngIf="calificacionActual as m">
+
+            <div class="panel">
+
+              <div class="panel-encabezado">
+
+                <div>
+
+                  <h2>{{ m.nombreMat }}</h2>
+
+                  <p>
+                    {{ m.idMat }} · {{ m.nombreDocente }}
+                  </p>
+
+                </div>
+
+                <span
+                  class="estado"
+                  [ngClass]="claseEstado(m.estado)">
+
+                  {{ m.estado }}
+
+                </span>
+
+              </div>
+
+              <div class="indicadores tres">
+
+                <div class="indicador">
+
+                  <span>Primera oportunidad</span>
+
+                  <strong>
+                    {{ nota(m.calificacion) }}
+                  </strong>
+
+                </div>
+
+                <div class="indicador">
+
+                  <span>Segunda oportunidad</span>
+
+                  <strong>
+                    {{ nota(m.calificacionSegunda) }}
+                  </strong>
+
+                </div>
+
+                <div class="indicador">
+
+                  <span>
+                    {{
+                      m.evaluacionCerrada
+                        ? 'Promedio definitivo'
+                        : 'Promedio provisional'
+                    }}
+                  </span>
+
+                  <strong
+                    [class.verde]="m.estado === 'Aprobada'"
+                    [class.rojo]="m.estado === 'Reprobada'">
+
+                    {{ nota(m.promedioDefinitivo) }}
+
+                  </strong>
+
+                </div>
+
+              </div>
+
+              <div class="tabla-contenedor">
+
+                <table>
+
+                  <thead>
+
+                    <tr>
+                      <th>Unidad</th>
+                      <th>Contenido</th>
+                      <th>Primera</th>
+                      <th>Segunda</th>
+                      <th>Nota efectiva</th>
+                      <th>Estado</th>
+                    </tr>
+
+                  </thead>
+
+                  <tbody>
+
+                    <tr *ngFor="let u of m.unidades">
+
+                      <td>{{ u.n_unidad }}</td>
+
+                      <td>{{ u.nombre_unidad }}</td>
+
+                      <td [ngClass]="claseNota(u.primera)">
+                        {{ nota(u.primera) }}
+                      </td>
+
+                      <td [ngClass]="claseNota(u.segunda)">
+                        {{ nota(u.segunda) }}
+                      </td>
+
+                      <td [ngClass]="claseNota(u.definitiva)">
+                        {{ nota(u.definitiva) }}
+                      </td>
+
+                      <td>
+
+                        <span
+                          class="estado"
+                          [ngClass]="claseEstado(u.estado)">
+
+                          {{ u.estado }}
+
+                        </span>
+
+                      </td>
+
+                    </tr>
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+              <div
+                class="mensaje-evaluacion"
+                *ngIf="m.evaluacionCerrada">
+
+                Evaluación cerrada el
+                {{ m.fechaCierre || 'fecha no registrada' }}.
+
+              </div>
+
+              <div
+                class="mensaje-error"
+                *ngIf="m.estado === 'Reprobada'">
+
+                La materia no fue acreditada.
+                Es necesario aprobar todas las unidades
+                con una calificación mínima de 70.
+
+              </div>
+
+              <p class="nota-informativa">
+
+                Esta sección es únicamente de consulta.
+                Las calificaciones de evaluaciones abiertas
+                pueden cambiar hasta su cierre.
+
+              </p>
+
+            </div>
+
+          </ng-container>
+
+          <div
+            class="panel vacio"
+            *ngIf="!calificacionActual">
+
+            No existen calificaciones para consultar.
+
+          </div>
+
+        </section>
+
+        <!-- MI KARDEX -->
+
+        <section
+          *ngIf="seccionActual === 'Mi Kardex'">
+
+          <app-kardex-alumno>
+          </app-kardex-alumno>
+
+        </section>
+
+        <!-- MI RETÍCULA -->
+
+        <section
+          *ngIf="seccionActual === 'Mi retícula'">
+
+          <app-reticula-alumno>
+          </app-reticula-alumno>
+
+        </section>
+
+        <!-- MI PERFIL -->
+
+        <section *ngIf="seccionActual === 'Mi perfil'">
+
+          <div class="panel">
+
+            <div class="perfil-encabezado">
+
+              <div class="avatar avatar-grande">
+
+                {{ iniciales }}
+
+              </div>
+
+              <div>
+
+                <h2>{{ nombreCompleto }}</h2>
+
+                <p>{{ d.alumno.nControl }}</p>
+
+                <span
+                  class="estado"
+                  [ngClass]="claseEstado(d.alumno.estado)">
+
+                  {{ d.alumno.estado }}
+
+                </span>
+
+              </div>
+
+            </div>
+
+            <div class="datos-grid">
+
+              <div class="dato">
+
+                <span>Número de control</span>
+                <strong>{{ d.alumno.nControl }}</strong>
+
+              </div>
+
+              <div class="dato">
+
+                <span>Nombre completo</span>
+                <strong>{{ nombreCompleto }}</strong>
+
+              </div>
+
+              <div class="dato">
+
+                <span>Fecha de nacimiento</span>
+                <strong>{{ d.alumno.fechaNacimiento }}</strong>
+
+              </div>
+
+              <div class="dato">
+
+                <span>Género</span>
+                <strong>{{ d.alumno.genero }}</strong>
+
+              </div>
+
+              <div class="dato">
+
+                <span>Semestre</span>
+                <strong>{{ d.alumno.Semestre }}</strong>
+
+              </div>
+
+              <div class="dato">
+
+                <span>Correo de acceso</span>
+                <strong>{{ d.alumno.correoCuenta }}</strong>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <div class="panel">
+
+            <h2>Carreras registradas</h2>
+
+            <div class="tabla-contenedor">
+
+              <table>
+
+                <thead>
+
+                  <tr>
+                    <th>Carrera</th>
+                    <th>Retícula</th>
+                    <th>Fecha de ingreso</th>
+                    <th>Versión</th>
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  <tr *ngFor="let c of d.carreras">
+
+                    <td>{{ c.claveCarrera }}</td>
+                    <td>{{ c.idRet || 'Sin asignar' }}</td>
+                    <td>{{ c.fechaIngreso || '—' }}</td>
+                    <td>{{ c.version || '—' }}</td>
+
+                  </tr>
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+            <p class="nota-informativa">
+              Para solicitar una corrección de tus datos,
+              comunícate con el área administrativa.
+            </p>
+
+          </div>
+
+        </section>
+
+      </ng-container>
+
+      <footer class="pie-pagina">
+
+        Sistema de gestión universitaria · Portal alumno
+
+      </footer>
+
+    </main>
+
+  </div>
+
+</ion-content>

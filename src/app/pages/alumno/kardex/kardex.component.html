@@ -1,0 +1,558 @@
+<div class="modulo">
+
+  <div class="panel encabezado">
+
+    <div>
+
+      <h2>Mi Kardex académico</h2>
+
+      <p>
+        Consulta tu trayectoria académica completa,
+        incluyendo todos los periodos escolares.
+      </p>
+
+    </div>
+
+    <button
+      class="boton secundario"
+      [disabled]="cargando"
+      (click)="cargar()">
+
+      ↻ Actualizar Kardex
+
+    </button>
+
+  </div>
+
+  <div class="mensaje" *ngIf="cargando">
+
+    Consultando historial académico...
+
+  </div>
+
+  <div class="error" *ngIf="error">
+
+    {{ error }}
+
+  </div>
+
+  <ng-container *ngIf="datos as d">
+
+    <!-- INDICADORES -->
+
+    <div class="indicadores">
+
+      <div class="indicador">
+
+        <span>Promedio de acreditadas</span>
+
+        <strong class="texto-azul">
+          {{ nota(d.resumen.promedio) }}
+        </strong>
+
+      </div>
+
+      <div class="indicador">
+
+        <span>Materias acreditadas</span>
+
+        <strong class="texto-verde">
+          {{ d.resumen.materiasAprobadas }}
+        </strong>
+
+      </div>
+
+      <div class="indicador">
+
+        <span>Intentos reprobados</span>
+
+        <strong class="texto-rojo">
+          {{ d.resumen.intentosReprobados }}
+        </strong>
+
+      </div>
+
+      <div class="indicador">
+
+        <span>Créditos acreditados</span>
+
+        <strong>
+          {{ d.resumen.creditosAcreditados }}
+        </strong>
+
+      </div>
+
+      <div class="indicador">
+
+        <span>Intentos consumidos</span>
+
+        <strong>
+          {{ d.resumen.intentosConsumidos }}
+        </strong>
+
+      </div>
+
+      <div class="indicador">
+
+        <span>Bajas académicas</span>
+
+        <strong>
+          {{ d.resumen.bajas }}
+        </strong>
+
+      </div>
+
+      <div class="indicador">
+
+        <span>Materias cursando</span>
+
+        <strong class="texto-azul">
+          {{ d.resumen.cursando }}
+        </strong>
+
+      </div>
+
+      <div class="indicador">
+
+        <span>Registros históricos</span>
+
+        <strong>
+          {{ d.resumen.totalRegistros }}
+        </strong>
+
+      </div>
+
+    </div>
+
+    <!-- FILTROS -->
+
+    <div class="panel">
+
+      <div class="encabezado">
+
+        <div>
+
+          <h2>Historial académico</h2>
+
+          <p>
+            {{ historialFiltrado.length }}
+            registros encontrados
+          </p>
+
+        </div>
+
+        <button
+          class="boton secundario"
+          (click)="limpiarFiltros()">
+
+          Limpiar filtros
+
+        </button>
+
+      </div>
+
+      <div class="filtros">
+
+        <div class="campo">
+
+          <label>Buscar materia</label>
+
+          <input
+            type="text"
+            [(ngModel)]="busqueda"
+            placeholder="Materia, clave o docente">
+
+        </div>
+
+        <div class="campo">
+
+          <label>Periodo escolar</label>
+
+          <select [(ngModel)]="filtroPeriodo">
+
+            <option value="">
+              Todos los periodos
+            </option>
+
+            <option
+              *ngFor="let p of d.periodos"
+              [value]="p.idPeriodo">
+
+              {{ p.nombrePeriodo }}
+
+            </option>
+
+          </select>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Estado académico</label>
+
+          <select [(ngModel)]="filtroEstado">
+
+            <option value="">Todos</option>
+            <option value="Aprobada">Aprobada</option>
+            <option value="Reprobada">Reprobada</option>
+            <option value="Cursando">Cursando</option>
+            <option value="Baja">Baja</option>
+
+          </select>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Retícula</label>
+
+          <select [(ngModel)]="filtroReticula">
+
+            <option value="">Todas</option>
+
+            <option
+              *ngFor="let r of reticulas"
+              [value]="r">
+
+              {{ r }}
+
+            </option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+      <label class="checkbox">
+
+        <input
+          type="checkbox"
+          [(ngModel)]="soloRecursamientos">
+
+        Mostrar únicamente recursamientos
+
+      </label>
+
+      <!-- TABLA HISTÓRICA -->
+
+      <div class="tabla-scroll">
+
+        <table>
+
+          <thead>
+
+            <tr>
+              <th>Materia</th>
+              <th>Periodo</th>
+              <th>Retícula</th>
+              <th>Intento</th>
+              <th>Primera</th>
+              <th>Segunda</th>
+              <th>Resultado</th>
+              <th>Estado</th>
+              <th>Detalle</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr
+              *ngFor="let r of historialFiltrado"
+              [class.fila-seleccionada]="
+                seleccionado?.idKardex === r.idKardex
+              ">
+
+              <td>
+
+                <strong>{{ r.nombreMat }}</strong>
+
+                <small>{{ r.idMat }}</small>
+
+                <small
+                  class="texto-azul"
+                  *ngIf="r.esRecursamiento">
+
+                  Recursamiento
+
+                </small>
+
+              </td>
+
+              <td>{{ r.nombrePeriodo }}</td>
+
+              <td>{{ r.idRet }}</td>
+
+              <td>
+
+                {{
+                  r.numeroIntento === null
+                    ? 'No consume'
+                    : r.numeroIntento + ' / 3'
+                }}
+
+              </td>
+
+              <td>{{ nota(r.calificacion) }}</td>
+
+              <td>
+                {{ nota(r.calificacionSegunda) }}
+              </td>
+
+              <td>
+
+                <strong>
+                  {{ nota(r.calificacionDefinitiva) }}
+                </strong>
+
+                <small *ngIf="!r.evaluacionCerrada">
+                  No definitivo
+                </small>
+
+              </td>
+
+              <td>
+
+                <span
+                  class="estado"
+                  [ngClass]="claseEstado(r.estado)">
+
+                  {{ r.estado }}
+
+                </span>
+
+              </td>
+
+              <td>
+
+                <button
+                  class="boton pequeno"
+                  (click)="verDetalle(r)">
+
+                  {{
+                    seleccionado?.idKardex === r.idKardex
+                      ? 'Ocultar'
+                      : 'Consultar'
+                  }}
+
+                </button>
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <div
+        class="vacio"
+        *ngIf="!historialFiltrado.length">
+
+        No se encontraron registros académicos.
+
+      </div>
+
+    </div>
+
+    <!-- DETALLE DEL REGISTRO -->
+
+    <div
+      class="panel"
+      *ngIf="seleccionado as r">
+
+      <div class="encabezado">
+
+        <div>
+
+          <h2>{{ r.nombreMat }}</h2>
+
+          <p>
+            {{ r.idMat }} · {{ r.nombrePeriodo }}
+          </p>
+
+        </div>
+
+        <button
+          class="boton secundario"
+          (click)="cerrarDetalle()">
+
+          Cerrar detalle
+
+        </button>
+
+      </div>
+
+      <div class="datos-grid">
+
+        <div class="dato">
+          <span>Docente</span>
+          <strong>{{ r.nombreDocente }}</strong>
+        </div>
+
+        <div class="dato">
+          <span>Grupo</span>
+          <strong>{{ r.nombreGrupo }}</strong>
+        </div>
+
+        <div class="dato">
+          <span>Créditos</span>
+          <strong>{{ r.creditos }}</strong>
+        </div>
+
+        <div class="dato">
+
+          <span>Intento registrado</span>
+
+          <strong>
+            {{ r.numeroIntento ?? 'No consume' }}
+          </strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>Intentos restantes de la materia</span>
+
+          <strong>
+            {{ intentosDisponibles(r.idMat) }}
+          </strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>Fecha de inscripción</span>
+
+          <strong>{{ r.fechaInscripcion }}</strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>Fecha de cierre</span>
+
+          <strong>{{ r.fechaCierre || '—' }}</strong>
+
+        </div>
+
+        <div class="dato">
+
+          <span>Estado académico</span>
+
+          <strong>{{ r.estado }}</strong>
+
+        </div>
+
+      </div>
+
+      <!-- INFORMACIÓN DE BAJA -->
+
+      <div
+        class="mensaje"
+        *ngIf="r.estado === 'Baja'">
+
+        <h3>Baja académica</h3>
+
+        <p>
+          Fecha: {{ r.fechaBaja || 'No registrada' }}
+        </p>
+
+        <p>
+          Motivo: {{ r.motivoBaja || 'No registrado' }}
+        </p>
+
+        <p>
+          Este registro no consume un intento.
+        </p>
+
+      </div>
+
+      <h3>Calificaciones por unidad</h3>
+
+      <div class="tabla-scroll">
+
+        <table>
+
+          <thead>
+
+            <tr>
+              <th>Unidad</th>
+              <th>Contenido</th>
+              <th>Primera</th>
+              <th>Segunda</th>
+              <th>Nota efectiva</th>
+              <th>Estado</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let u of r.unidades">
+
+              <td>{{ u.n_unidad }}</td>
+
+              <td>{{ u.nombre_unidad }}</td>
+
+              <td>{{ nota(u.primera) }}</td>
+
+              <td>{{ nota(u.segunda) }}</td>
+
+              <td>{{ nota(u.definitiva) }}</td>
+
+              <td>
+
+                <span
+                  class="estado"
+                  [ngClass]="claseEstado(u.estado)">
+
+                  {{ u.estado }}
+
+                </span>
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <div
+        class="vacio"
+        *ngIf="!r.unidades.length">
+
+        No existen unidades registradas.
+
+      </div>
+
+      <div
+        class="error"
+        *ngIf="r.estado === 'Reprobada'">
+
+        La materia no fue acreditada.
+        Todas las unidades deben aprobarse
+        con una calificación mínima de 70.
+
+      </div>
+
+    </div>
+
+    <p class="nota">
+
+      El Kardex conserva los intentos y las bajas
+      académicas de todos los periodos.
+      Los indicadores generales no cambian al
+      aplicar filtros.
+
+    </p>
+
+  </ng-container>
+
+</div>

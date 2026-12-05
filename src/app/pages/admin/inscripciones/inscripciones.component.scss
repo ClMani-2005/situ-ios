@@ -1,0 +1,108 @@
+:host{display:block;color:var(--ion-text-color,#243247)}.ins{max-width:1400px;margin:auto;display:grid;gap:16px}header,.linea{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0 0 10px}h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}p,small,.calendario{color:var(--ion-color-medium,#64748b)}section,article,.stats>div,.calendario{background:var(--ion-card-background,var(--ion-background-color,#fff));border:1px solid #94a3b855;border-radius:12px;padding:16px}article{margin:10px 0}label{display:grid;gap:6px;font-size:14px;font-weight:600;margin-bottom:12px}input,select,textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #94a3b8;border-radius:8px;background:var(--ion-background-color,#fff);color:inherit;font:inherit}button{padding:10px 14px;border:1px solid #94a3b877;border-radius:8px;background:var(--ion-background-color,#fff);color:inherit;font-weight:600;cursor:pointer;margin:3px}button:disabled{opacity:.5;cursor:not-allowed}.primario,button.activo{background:#2563eb;color:white;border-color:#2563eb}.peligro{color:#b91c1c;border-color:#ef4444}.stats,.campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.stats strong{display:block;font-size:28px;margin-top:8px}.campos{grid-template-columns:2fr 1fr}nav{display:flex;flex-wrap:wrap;gap:4px}.tabla{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{padding:12px;border-bottom:1px solid #94a3b855;vertical-align:top}small{display:block;margin-top:5px}.error,.exito{padding:12px;border-radius:8px;overflow-wrap:anywhere}.error{background:#fee2e2;color:#991b1b}.exito{background:#dcfce7;color:#166534}.fondo{position:fixed;inset:0;background:#0008;z-index:10000;display:grid;place-items:center;padding:16px}.dialogo{width:min(100%,500px);max-height:90vh;overflow:auto;box-sizing:border-box}@media(max-width:600px){.campos{grid-template-columns:1fr}.stats>div{padding:10px}.stats strong{font-size:22px}th,td{padding:8px}}
+
+/* =========================================
+   CORRECCIÓN DEL TEMA VISUAL
+   MÓDULO DE INSCRIPCIONES
+========================================= */
+
+:host {
+  display: block;
+
+  color-scheme: light;
+
+  --ion-background-color: #ffffff;
+  --ion-background-color-rgb: 255, 255, 255;
+
+  --ion-text-color: #1e293b;
+  --ion-text-color-rgb: 30, 41, 59;
+
+  --ion-card-background: #ffffff;
+  --ion-item-background: #ffffff;
+  --ion-toolbar-background: #ffffff;
+
+  --ion-color-light: #f1f5f9;
+  --ion-color-medium: #64748b;
+  --ion-color-dark: #1e293b;
+
+  --ion-border-color: #e2e8f0;
+
+  color: #1e293b;
+}
+
+/* Títulos */
+
+h1,
+h2,
+h3,
+h4 {
+  color: #1e293b;
+}
+
+/* Etiquetas */
+
+label {
+  color: #334155;
+}
+
+/* Campos de formulario */
+
+input,
+select,
+textarea {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+select option {
+  background: #ffffff;
+  color: #1e293b;
+}
+
+/* Tablas */
+
+table {
+  color: #334155;
+}
+
+thead {
+  background: #f8fafc;
+}
+
+th {
+  color: #334155;
+  font-weight: 600;
+}
+
+td {
+  color: #334155;
+}
+
+th,
+td {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+tbody tr:hover {
+  background: #f8fafc;
+}
+
+/* Texto secundario */
+
+small {
+  color: #64748b;
+}

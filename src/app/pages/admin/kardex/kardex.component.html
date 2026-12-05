@@ -1,0 +1,896 @@
+<div class="modulo-kardex">
+
+  <!-- ENCABEZADO -->
+
+  <header class="encabezado">
+
+    <div>
+      <h1>Kardex académico</h1>
+
+      <p>
+        Consulta de trayectoria escolar,
+        calificaciones y avance académico
+      </p>
+    </div>
+
+    <button
+      class="btn secundario"
+      [disabled]="cargando || !alumnoSeleccionado"
+      (click)="consultarKardex()">
+
+      Actualizar
+
+    </button>
+
+  </header>
+
+  <!-- MENSAJES -->
+
+  <div class="alerta error" *ngIf="error">
+    {{ error }}
+  </div>
+
+  <div class="alerta informacion" *ngIf="cargando">
+    Consultando información académica...
+  </div>
+
+  <!-- BÚSQUEDA DE ALUMNOS -->
+
+  <section class="tarjeta">
+
+    <h3>Seleccionar alumno</h3>
+
+    <div class="busqueda">
+
+      <input
+        type="search"
+        [(ngModel)]="busquedaAlumno"
+        placeholder="Nombre o número de control"
+        aria-label="Buscar alumno"
+        [disabled]="cargando"
+        (keyup.enter)="buscarAlumnos()">
+
+      <button
+        class="btn primario"
+        [disabled]="cargando"
+        (click)="buscarAlumnos()">
+
+        Buscar
+
+      </button>
+
+    </div>
+
+    <div class="campo">
+
+      <label for="alumnoKardex">
+        Alumno
+      </label>
+
+      <select
+        id="alumnoKardex"
+        [ngModel]="alumnoSeleccionado"
+        (ngModelChange)="seleccionarAlumno($event)"
+        [disabled]="cargando">
+
+        <option value="">
+          Seleccionar alumno
+        </option>
+
+        <option
+          *ngFor="let alumno of alumnos"
+          [value]="alumno.nControl">
+
+          {{ alumno.nControl }}
+          — {{ alumno.nombreAlumno }}
+          — {{ alumno.estado }}
+
+        </option>
+
+      </select>
+
+      <small>
+        {{ alumnos.length }} alumnos encontrados
+        (máximo 100 por búsqueda)
+      </small>
+
+    </div>
+
+  </section>
+
+  <!-- SIN ALUMNO SELECCIONADO -->
+
+  <section
+    class="tarjeta vacio"
+    *ngIf="!datos && !cargando">
+
+    Selecciona un alumno para consultar
+    su trayectoria académica.
+
+  </section>
+
+  <!-- INFORMACIÓN DEL KARDEX -->
+
+  <ng-container *ngIf="datos as k">
+
+    <section class="tarjeta perfil">
+
+      <div class="avatar">
+        {{ k.alumno.nombreAlumno.charAt(0) }}
+      </div>
+
+      <div class="datos-alumno">
+
+        <h2>{{ k.alumno.nombreAlumno }}</h2>
+
+        <p>
+          Número de control:
+          {{ k.alumno.nControl }}
+        </p>
+
+        <p>
+          Semestre: {{ k.alumno.Semestre }}
+        </p>
+
+      </div>
+
+      <span
+        class="estado"
+        [ngClass]="k.alumno.estado.toLowerCase()">
+
+        {{ k.alumno.estado }}
+
+      </span>
+
+    </section>
+
+    <!-- RETÍCULAS Y CARRERAS -->
+
+    <section class="tarjeta">
+
+      <h3>Carrera y plan académico</h3>
+
+      <div class="campo">
+
+        <label for="reticulaKardex">
+          Retícula asignada
+        </label>
+
+        <select
+          id="reticulaKardex"
+          [ngModel]="reticulaSeleccionada"
+          (ngModelChange)="cambiarReticula($event)"
+          [disabled]="cargando">
+
+          <option value="" disabled>
+            Seleccionar retícula
+          </option>
+
+          <option
+            *ngFor="let carrera of k.carreras"
+            [value]="carrera.idRet || ''"
+            [disabled]="!carrera.idRet">
+
+            {{ carrera.nombreCarrera }}
+            —
+            {{ carrera.idRet || 'Sin retícula' }}
+
+          </option>
+
+        </select>
+
+      </div>
+
+      <div class="datos-plan" *ngIf="k.plan as plan">
+
+        <div>
+          <small>Carrera</small>
+          <strong>{{ plan.nombreCarrera }}</strong>
+        </div>
+
+        <div>
+          <small>Retícula</small>
+          <strong>{{ plan.nombreReticula }}</strong>
+        </div>
+
+        <div>
+          <small>Versión</small>
+          <strong>{{ plan.version || '—' }}</strong>
+        </div>
+
+        <div>
+          <small>Fecha de ingreso</small>
+          <strong>{{ plan.fechaIngreso || '—' }}</strong>
+        </div>
+
+      </div>
+
+      <div class="alerta advertencia" *ngIf="!k.plan">
+
+        El alumno no tiene una retícula asignada.
+        Puedes consultar su historial completo,
+        pero no calcular su avance académico.
+
+      </div>
+
+    </section>
+
+    <!-- INDICADORES -->
+
+    <ng-container *ngIf="k.plan">
+
+      <section class="indicadores">
+
+        <div class="tarjeta indicador">
+          <span>Promedio general</span>
+
+          <strong class="azul">
+            {{ formatoNota(k.resumen.promedioGeneral) }}
+          </strong>
+        </div>
+
+        <div class="tarjeta indicador">
+          <span>Materias acreditadas</span>
+
+          <strong class="verde">
+            {{ k.resumen.aprobadas }}
+            / {{ k.resumen.totalMaterias }}
+          </strong>
+        </div>
+
+        <div class="tarjeta indicador">
+          <span>Materias reprobadas</span>
+
+          <strong class="rojo">
+            {{ k.resumen.reprobadas }}
+          </strong>
+        </div>
+
+        <div class="tarjeta indicador">
+          <span>Materias cursando</span>
+
+          <strong>
+            {{ k.resumen.cursando }}
+          </strong>
+        </div>
+
+        <div class="tarjeta indicador">
+          <span>Materias pendientes</span>
+
+          <strong>
+            {{ k.resumen.pendientes }}
+          </strong>
+        </div>
+
+        <div class="tarjeta indicador">
+          <span>Créditos obtenidos</span>
+
+          <strong class="verde">
+            {{ k.resumen.creditosObtenidos }}
+            / {{ k.resumen.creditosTotales }}
+          </strong>
+        </div>
+
+        <div class="tarjeta indicador">
+          <span>Créditos pendientes</span>
+
+          <strong>
+            {{ k.resumen.creditosPendientes }}
+          </strong>
+        </div>
+
+        <div class="tarjeta indicador">
+          <span>Bajas registradas</span>
+
+          <strong>
+            {{ k.resumen.totalBajas }}
+          </strong>
+        </div>
+
+      </section>
+
+      <!-- BARRAS DE PROGRESO -->
+
+      <section class="tarjeta">
+
+        <h3>Avance académico</h3>
+
+        <div class="progreso">
+
+          <div class="progreso-titulo">
+
+            <span>Avance por materias</span>
+
+            <strong>
+              {{ formatoPorcentaje(k.resumen.avanceMaterias) }}
+            </strong>
+
+          </div>
+
+          <div class="barra">
+
+            <div
+              class="relleno azul-fondo"
+              [style.width.%]="
+                anchoProgreso(k.resumen.avanceMaterias)
+              ">
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="progreso">
+
+          <div class="progreso-titulo">
+
+            <span>Avance por créditos</span>
+
+            <strong>
+              {{ formatoPorcentaje(k.resumen.avanceCreditos) }}
+            </strong>
+
+          </div>
+
+          <div class="barra">
+
+            <div
+              class="relleno verde-fondo"
+              [style.width.%]="
+                anchoProgreso(k.resumen.avanceCreditos)
+              ">
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+    </ng-container>
+
+    <!-- PESTAÑAS -->
+
+    <div class="pestanas">
+
+      <button
+        class="btn"
+        [class.activo]="vista === 'reticula'"
+        (click)="cambiarVista('reticula')">
+
+        Retícula académica
+
+      </button>
+
+      <button
+        class="btn"
+        [class.activo]="vista === 'historial'"
+        (click)="cambiarVista('historial')">
+
+        Historial académico
+
+      </button>
+
+    </div>
+
+    <!-- FILTROS -->
+
+    <section class="tarjeta">
+
+      <div class="filtros">
+
+        <div class="campo">
+
+          <label for="buscarMateria">
+            Buscar materia
+          </label>
+
+          <input
+            id="buscarMateria"
+            type="search"
+            [(ngModel)]="busquedaMateria"
+            placeholder="Clave o nombre">
+
+        </div>
+
+        <div class="campo">
+
+          <label for="estadoKardex">
+            Estado
+          </label>
+
+          <select
+            id="estadoKardex"
+            [(ngModel)]="filtroEstado">
+
+            <option value="">Todos</option>
+            <option value="Aprobada">Aprobada</option>
+            <option value="Reprobada">Reprobada</option>
+            <option value="Cursando">Cursando</option>
+
+            <option
+              *ngIf="vista === 'reticula'"
+              value="Pendiente">
+
+              Pendiente
+
+            </option>
+
+            <option
+              *ngIf="vista === 'historial'"
+              value="Baja">
+
+              Baja
+
+            </option>
+
+          </select>
+
+        </div>
+
+        <div
+          class="campo"
+          *ngIf="vista === 'reticula'">
+
+          <label for="semestreKardex">
+            Semestre
+          </label>
+
+          <select
+            id="semestreKardex"
+            [(ngModel)]="filtroSemestre">
+
+            <option value="">Todos</option>
+
+            <option
+              *ngFor="let semestre of semestres"
+              [value]="semestre">
+
+              Semestre {{ semestre }}
+
+            </option>
+
+          </select>
+
+        </div>
+
+        <div
+          class="campo"
+          *ngIf="vista === 'historial'">
+
+          <label for="periodoKardex">
+            Periodo
+          </label>
+
+          <select
+            id="periodoKardex"
+            [(ngModel)]="filtroPeriodo">
+
+            <option value="">Todos</option>
+
+            <option
+              *ngFor="let periodo of periodos"
+              [value]="periodo">
+
+              {{ periodo }}
+
+            </option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+      <label
+        class="checkbox-linea"
+        *ngIf="vista === 'historial'">
+
+        <input
+          type="checkbox"
+          [ngModel]="historialGlobal"
+          (ngModelChange)="cambiarHistorialGlobal($event)">
+
+        Mostrar historial de todas las retículas
+
+      </label>
+
+      <!-- TABLA DE RETÍCULA -->
+
+      <div
+        class="tabla-contenedor"
+        *ngIf="vista === 'reticula'">
+
+        <table>
+
+          <thead>
+
+            <tr>
+              <th>Clave</th>
+              <th>Materia</th>
+              <th>Semestre</th>
+              <th>Créditos</th>
+              <th>Estado</th>
+              <th>Calificación</th>
+              <th>Intentos</th>
+              <th>Acciones</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let materia of materiasFiltradas">
+
+              <td>{{ materia.idMat }}</td>
+
+              <td class="nombre-materia">
+                {{ materia.nombreMat }}
+              </td>
+
+              <td>{{ materia.semestre }}</td>
+
+              <td>{{ materia.creditos }}</td>
+
+              <td>
+
+                <span
+                  class="estado"
+                  [ngClass]="materia.estado.toLowerCase()">
+
+                  {{ materia.estado }}
+
+                </span>
+
+              </td>
+
+              <td>
+
+                {{
+                  formatoNota(
+                    materia.calificacionDefinitiva
+                  )
+                }}
+
+              </td>
+
+              <td>
+
+                <strong>
+                  {{ materia.intentosConsumidos }}/3
+                </strong>
+
+                <small>
+                  {{ materia.intentosDisponibles }}
+                  disponibles
+                </small>
+
+              </td>
+
+              <td>
+
+                <button
+                  class="btn secundario"
+                  [disabled]="!materia.idKardex || cargando"
+                  (click)="abrirUnidades(materia.idKardex)">
+
+                  Unidades
+
+                </button>
+
+              </td>
+
+            </tr>
+
+            <tr *ngIf="materiasFiltradas.length === 0">
+
+              <td colspan="8" class="vacio">
+                No se encontraron materias.
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- TABLA DE HISTORIAL -->
+
+      <div
+        class="tabla-contenedor"
+        *ngIf="vista === 'historial'">
+
+        <table>
+
+          <thead>
+
+            <tr>
+              <th>Materia</th>
+              <th>Periodo</th>
+              <th>Retícula</th>
+              <th>Intento</th>
+              <th>Primera</th>
+              <th>Segunda</th>
+              <th>Resultado</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let registro of historialFiltrado">
+
+              <td class="nombre-materia">
+
+                <strong>{{ registro.nombreMat }}</strong>
+
+                <small>
+                  {{ registro.idMat }}
+                  · {{ registro.nombreGrupo }}
+                </small>
+
+              </td>
+
+              <td>{{ registro.idPeriodo }}</td>
+
+              <td>{{ registro.idRet }}</td>
+
+              <td>
+
+                {{
+                  registro.numeroIntento === null
+                    ? 'No consume'
+                    : registro.numeroIntento
+                }}
+
+              </td>
+
+              <td>
+                {{ formatoNota(registro.calificacion) }}
+              </td>
+
+              <td>
+                {{ formatoNota(registro.calificacionSegunda) }}
+              </td>
+
+              <td>
+
+                <strong>
+
+                  {{
+                    formatoNota(
+                      registro.calificacionDefinitiva
+                    )
+                  }}
+
+                </strong>
+
+              </td>
+
+              <td>
+
+                <span
+                  class="estado"
+                  [ngClass]="registro.estado.toLowerCase()">
+
+                  {{ registro.estado }}
+
+                </span>
+
+                <small
+                  class="motivo-baja"
+                  *ngIf="registro.estado === 'Baja'">
+
+                  {{ registro.fechaBaja || '' }}
+
+                  {{ registro.motivoBaja || '' }}
+
+                </small>
+
+              </td>
+
+              <td>
+
+                <button
+                  class="btn secundario"
+                  [disabled]="cargando"
+                  (click)="abrirUnidades(registro.idKardex)">
+
+                  Detalle
+
+                </button>
+
+              </td>
+
+            </tr>
+
+            <tr *ngIf="historialFiltrado.length === 0">
+
+              <td colspan="9" class="vacio">
+                No se encontraron registros académicos.
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+  </ng-container>
+
+  <!-- MODAL DE CALIFICACIONES POR UNIDAD -->
+
+  <div
+    class="modal-fondo"
+    *ngIf="detalle as d">
+
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tituloUnidades">
+
+      <div class="modal-encabezado">
+
+        <div>
+
+          <h2 id="tituloUnidades">
+            Calificaciones por unidad
+          </h2>
+
+          <p>{{ d.registro.nombreMat }}</p>
+
+          <p>
+            {{ d.registro.nombreAlumno }}
+            · {{ d.registro.idPeriodo }}
+          </p>
+
+        </div>
+
+        <button
+          class="btn secundario"
+          (click)="cerrarDetalle()">
+
+          Cerrar
+
+        </button>
+
+      </div>
+
+      <div class="resumen-detalle">
+
+        <div>
+
+          <small>Primera oportunidad</small>
+
+          <strong>
+            {{ formatoNota(d.registro.calificacion) }}
+          </strong>
+
+        </div>
+
+        <div>
+
+          <small>Segunda oportunidad</small>
+
+          <strong>
+            {{ formatoNota(d.registro.calificacionSegunda) }}
+          </strong>
+
+        </div>
+
+        <div>
+
+          <small>Estado académico</small>
+
+          <span
+            class="estado"
+            [ngClass]="d.registro.estado.toLowerCase()">
+
+            {{ d.registro.estado }}
+
+          </span>
+
+        </div>
+
+      </div>
+
+      <div class="tabla-contenedor">
+
+        <table>
+
+          <thead>
+
+            <tr>
+              <th>Unidad</th>
+              <th>Primera</th>
+              <th>Segunda</th>
+              <th>Definitiva</th>
+              <th>Estado</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let unidad of d.unidades">
+
+              <td class="nombre-materia">
+
+                <strong>
+                  U{{ unidad.n_unidad }}
+                </strong>
+
+                <small>
+                  {{ unidad.nombre_unidad }}
+                </small>
+
+              </td>
+
+              <td>
+                {{ formatoNota(unidad.primera) }}
+              </td>
+
+              <td>
+                {{ formatoNota(unidad.segunda) }}
+              </td>
+
+              <td>
+                <strong>
+                  {{ formatoNota(unidad.definitiva) }}
+                </strong>
+              </td>
+
+              <td>
+
+                <span
+                  class="estado"
+                  [ngClass]="unidad.estado.toLowerCase()">
+
+                  {{ unidad.estado }}
+
+                </span>
+
+              </td>
+
+            </tr>
+
+            <tr *ngIf="d.unidades.length === 0">
+
+              <td colspan="5" class="vacio">
+                No hay unidades registradas.
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <div class="acciones">
+
+        <button
+          class="btn primario"
+          (click)="cerrarDetalle()">
+
+          Aceptar
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

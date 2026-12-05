@@ -1,0 +1,7 @@
+{
+  "name": "universidad",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

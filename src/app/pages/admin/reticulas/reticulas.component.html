@@ -1,0 +1,599 @@
+<div class="modulo">
+
+  <!-- Mensajes generales -->
+
+  <div class="aviso exito" *ngIf="mensaje">
+    {{ mensaje }}
+  </div>
+
+  <div class="aviso error" *ngIf="error && !modal">
+    {{ error }}
+  </div>
+
+  <!-- Listado de retículas -->
+
+  <ng-container *ngIf="!detalle && !cargandoDetalle">
+
+    <div class="encabezado">
+
+      <div>
+        <h1>Gestión de retículas</h1>
+        <p>Administra los planes de estudio institucionales.</p>
+      </div>
+
+      <button class="btn-primario" (click)="nueva()">
+        + Nueva retícula
+      </button>
+
+    </div>
+
+    <div class="estadisticas">
+
+      <div class="estadistica">
+        <span>Total de retículas</span>
+        <strong>{{ reticulas.length }}</strong>
+      </div>
+
+      <div class="estadistica">
+        <span>Retículas activas</span>
+        <strong>{{ activas }}</strong>
+      </div>
+
+      <div class="estadistica">
+        <span>Retículas inactivas</span>
+        <strong>{{ reticulas.length - activas }}</strong>
+      </div>
+
+    </div>
+
+    <div class="panel">
+
+      <div class="filtros">
+
+        <input [(ngModel)]="busqueda"
+               placeholder="Buscar retícula...">
+
+        <select [(ngModel)]="filtroCarrera">
+
+          <option value="">Todas las carreras</option>
+
+          <option *ngFor="let c of carreras"
+                  [value]="c.clave">
+            {{ c.nombre }}
+          </option>
+
+        </select>
+
+        <select [(ngModel)]="filtroEstado">
+          <option value="">Todos los estados</option>
+          <option value="Activo">Activo</option>
+          <option value="Inactivo">Inactivo</option>
+        </select>
+
+        <button class="btn-secundario"
+                (click)="cargar()">
+          Actualizar
+        </button>
+
+      </div>
+
+      <div class="vacio" *ngIf="cargando">
+        Cargando retículas...
+      </div>
+
+      <div class="tabla-contenedor" *ngIf="!cargando">
+
+        <table>
+
+          <thead>
+            <tr>
+              <th>Clave</th>
+              <th>Plan de estudios</th>
+              <th>Versión</th>
+              <th>Materias</th>
+              <th>Créditos</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let r of filtradas">
+
+              <td class="clave">{{ r.idRet }}</td>
+
+              <td>
+                <strong>{{ r.nombreReticula }}</strong>
+
+                <div class="texto-secundario">
+                  {{ r.nombreCarrera }}
+                </div>
+              </td>
+
+              <td>{{ r.version }}</td>
+              <td>{{ r.totalMaterias }}</td>
+              <td>{{ r.totalCreditos }}</td>
+
+              <td>
+                <span class="estado"
+                  [class.activo]="r.estado === 'Activo'"
+                  [class.inactivo]="r.estado === 'Inactivo'">
+                  {{ r.estado }}
+                </span>
+              </td>
+
+              <td>
+
+                <div class="acciones">
+
+                  <button class="btn-primario"
+                          (click)="abrirDetalle(r.idRet)">
+                    Ver retícula
+                  </button>
+
+                  <button class="btn-secundario"
+                          (click)="editar(r)">
+                    Editar
+                  </button>
+
+                  <button
+                    [class.btn-peligro]="r.estado === 'Activo'"
+                    [class.btn-verde]="r.estado === 'Inactivo'"
+                    (click)="cambiarEstado(r)">
+
+                    {{ r.estado === 'Activo'
+                      ? 'Desactivar' : 'Activar' }}
+
+                  </button>
+
+                </div>
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+        <div class="vacio" *ngIf="filtradas.length === 0">
+          No se encontraron retículas.
+        </div>
+
+      </div>
+    </div>
+
+  </ng-container>
+
+  <div class="vacio" *ngIf="cargandoDetalle">
+    Cargando plan de estudios...
+  </div>
+
+  <!-- Vista gráfica de la retícula -->
+
+  <ng-container *ngIf="detalle && !cargandoDetalle">
+
+    <button class="btn-secundario volver"
+            (click)="volver()">
+      ← Volver a retículas
+    </button>
+
+    <div class="encabezado">
+
+      <div>
+
+        <h1>{{ detalle.nombreCarrera }}</h1>
+
+        <p>
+          {{ detalle.nombreReticula }}
+          · {{ detalle.idRet }}
+          · {{ detalle.version }}
+        </p>
+
+      </div>
+
+      <button class="btn-primario"
+              (click)="abrirAsignacion()"
+              [disabled]="!puedeModificar">
+        + Asignar materia
+      </button>
+
+    </div>
+
+    <div class="estadisticas">
+
+      <div class="estadistica">
+        <span>Total de materias</span>
+        <strong>{{ totalMaterias }}</strong>
+      </div>
+
+      <div class="estadistica">
+        <span>Total de créditos</span>
+        <strong>{{ totalCreditos }}</strong>
+      </div>
+
+      <div class="estadistica">
+        <span>Semestres</span>
+        <strong>{{ columnasSemestres.length }}</strong>
+      </div>
+
+      <div class="estadistica">
+        <span>Estado del plan</span>
+        <strong class="estado-plan">
+          {{ detalle.estado }}
+        </strong>
+      </div>
+
+    </div>
+
+    <div class="leyenda">
+
+      <span>
+        <i class="color-seleccion"></i>
+        Materia seleccionada
+      </span>
+
+      <span>
+        <i class="color-requisito"></i>
+        Prerrequisito
+      </span>
+
+      <span>
+        <i class="color-dependiente"></i>
+        Materia dependiente
+      </span>
+
+    </div>
+
+    <p class="texto-secundario" *ngIf="cargandoRelaciones">
+      Consultando relaciones académicas...
+    </p>
+
+    <div class="aviso error" *ngIf="errorRelaciones">
+      {{ errorRelaciones }}
+    </div>
+
+    <div class="reticula-scroll">
+
+      <div class="reticula-grid">
+
+        <div class="semestre-columna"
+             *ngFor="let s of columnasSemestres">
+
+          <div class="semestre-titulo">
+
+            <strong>Semestre {{ s.semestre }}</strong>
+
+            <span>{{ s.totalCreditos }} créditos</span>
+
+          </div>
+
+          <div class="semestre-materias">
+
+            <button
+              class="materia-tarjeta"
+              *ngFor="let m of s.materias"
+              [class.seleccionada]="materiaSeleccionada?.idMat === m.idMat"
+              [class.prerrequisito]="esPrerrequisito(m.idMat)"
+              [class.dependiente]="esDependiente(m.idMat)"
+              (click)="seleccionarMateria(m)">
+
+              <span class="materia-clave">
+                {{ m.idMat }}
+              </span>
+
+              <strong>{{ m.nombreMat }}</strong>
+
+              <span class="materia-creditos">
+                {{ m.creditos }} créditos
+              </span>
+
+              <span class="texto-secundario"
+                    *ngIf="m.estado === 'Inactivo'">
+                Materia inactiva
+              </span>
+
+            </button>
+
+            <div class="semestre-vacio"
+                 *ngIf="s.materias.length === 0">
+              Sin materias
+            </div>
+
+          </div>
+
+          <div class="semestre-total">
+            {{ s.materias.length }} materias
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="panel vacio"
+         *ngIf="totalMaterias === 0">
+
+      Esta retícula todavía no tiene materias asignadas.
+
+    </div>
+
+    <!-- Detalle de materia seleccionada -->
+
+    <div class="panel detalle-materia"
+         *ngIf="materiaSeleccionada as m">
+
+      <div class="encabezado">
+
+        <div>
+          <h2>{{ m.nombreMat }}</h2>
+
+          <p>
+            {{ m.idMat }}
+            · Semestre {{ m.semestre }}
+            · {{ m.creditos }} créditos
+          </p>
+        </div>
+
+        <div class="acciones">
+
+          <button class="btn-secundario"
+                  (click)="abrirCambioSemestre(m)"
+                  [disabled]="!puedeModificar">
+            Cambiar semestre
+          </button>
+
+          <button class="btn-peligro"
+                  (click)="quitarMateria(m)"
+                  [disabled]="!puedeModificar">
+            Retirar materia
+          </button>
+
+        </div>
+
+      </div>
+
+      <div class="relaciones-grid"
+           *ngIf="!cargandoRelaciones && !errorRelaciones">
+
+        <div class="relacion-panel">
+
+          <h3>Prerrequisitos</h3>
+
+          <div class="relacion-item requisito-item"
+               *ngFor="let id of prerrequisitosSeleccionados">
+
+            {{ id }} — {{ nombreMateria(id) }}
+
+          </div>
+
+          <p class="texto-secundario"
+             *ngIf="prerrequisitosSeleccionados.length === 0">
+            No tiene prerrequisitos.
+          </p>
+
+        </div>
+
+        <div class="relacion-panel">
+
+          <h3>Materias dependientes en esta retícula</h3>
+
+          <div class="relacion-item dependiente-item"
+               *ngFor="let d of dependientesSeleccionadas">
+
+            {{ d.idMat }} — {{ d.nombreMat }}
+
+          </div>
+
+          <p class="texto-secundario"
+             *ngIf="dependientesSeleccionadas.length === 0">
+            No tiene materias dependientes en este plan.
+          </p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+  <!-- Formulario de retícula -->
+
+  <div class="modal-fondo" *ngIf="modal === 'reticula'">
+
+    <div class="modal">
+
+      <h2>{{ editando ? 'Editar retícula' : 'Nueva retícula' }}</h2>
+
+      <div class="aviso error" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <form class="formulario" (ngSubmit)="guardarReticula()">
+
+        <div class="formulario-doble">
+
+          <div class="campo">
+            <label>Clave *</label>
+
+            <input name="idRet"
+                   [(ngModel)]="formulario.idRet"
+                   [disabled]="editando"
+                   maxlength="10"
+                   required>
+          </div>
+
+          <div class="campo">
+            <label>Versión *</label>
+
+            <input name="version"
+                   [(ngModel)]="formulario.version"
+                   maxlength="20"
+                   required>
+          </div>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Carrera *</label>
+
+          <select name="carrera"
+                  [(ngModel)]="formulario.fk_retcar"
+                  [disabled]="editando"
+                  required>
+
+            <option value="">Selecciona una carrera</option>
+
+            <option
+              *ngFor="let c of (editando ? carreras : carrerasActivas)"
+              [value]="c.clave">
+
+              {{ c.nombre }}
+
+            </option>
+
+          </select>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Nombre del plan de estudios *</label>
+
+          <input name="nombreReticula"
+                 [(ngModel)]="formulario.nombreReticula"
+                 maxlength="100"
+                 required>
+
+        </div>
+
+        <div class="formulario-doble">
+
+          <div class="campo">
+            <label>Inicio de vigencia *</label>
+
+            <input type="date"
+                   name="fechaInicio"
+                   [(ngModel)]="formulario.fechaInicio"
+                   required>
+          </div>
+
+          <div class="campo">
+            <label>Fin de vigencia</label>
+
+            <input type="date"
+                   name="fechaFin"
+                   [(ngModel)]="formulario.fechaFin"
+                   [min]="formulario.fechaInicio">
+          </div>
+
+        </div>
+
+        <div class="modal-acciones">
+
+          <button type="button"
+                  class="btn-secundario"
+                  (click)="cerrar()"
+                  [disabled]="guardando">
+            Cancelar
+          </button>
+
+          <button type="submit"
+                  class="btn-primario"
+                  [disabled]="guardando">
+            Guardar retícula
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  <!-- Formulario de asignación y cambio de semestre -->
+
+  <div class="modal-fondo"
+       *ngIf="modal === 'asignar' || modal === 'semestre'">
+
+    <div class="modal">
+
+      <h2>
+        {{ modal === 'asignar'
+          ? 'Asignar materia' : 'Cambiar semestre' }}
+      </h2>
+
+      <div class="aviso error" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <form class="formulario" (ngSubmit)="guardarAsignacion()">
+
+        <div class="campo" *ngIf="modal === 'asignar'">
+
+          <label>Materia *</label>
+
+          <select name="idMat"
+                  [(ngModel)]="asignacion.idMat"
+                  required>
+
+            <option value="">Selecciona una materia</option>
+
+            <option *ngFor="let m of materiasDisponibles"
+                    [value]="m.idMat">
+
+              {{ m.idMat }} — {{ m.nombreMat }}
+
+            </option>
+
+          </select>
+
+        </div>
+
+        <p *ngIf="modal === 'semestre'">
+          {{ nombreMateria(asignacion.idMat) }}
+        </p>
+
+        <div class="campo">
+
+          <label>Semestre *</label>
+
+          <input type="number"
+                 name="semestre"
+                 [(ngModel)]="asignacion.semestre"
+                 min="1"
+                 max="20"
+                 step="1"
+                 required>
+
+        </div>
+
+        <div class="modal-acciones">
+
+          <button type="button"
+                  class="btn-secundario"
+                  (click)="cerrar()"
+                  [disabled]="guardando">
+            Cancelar
+          </button>
+
+          <button type="submit"
+                  class="btn-primario"
+                  [disabled]="guardando">
+            Guardar
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>

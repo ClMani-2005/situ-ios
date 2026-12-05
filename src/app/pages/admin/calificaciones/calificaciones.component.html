@@ -1,0 +1,539 @@
+<div class="modulo-calificaciones">
+
+  <!-- ENCABEZADO -->
+
+  <header class="encabezado">
+
+    <div>
+      <h1>Calificaciones académicas</h1>
+
+      <p>
+        Consulta y evaluación de alumnos por unidad
+      </p>
+    </div>
+
+    <button
+      class="btn secundario"
+      [disabled]="cargando || totalCambios > 0"
+      (click)="cargarClases()">
+
+      Actualizar
+
+    </button>
+
+  </header>
+
+  <!-- MENSAJES -->
+
+  <div class="alerta error" *ngIf="error">
+    {{ error }}
+  </div>
+
+  <div class="alerta exito" *ngIf="mensaje">
+    {{ mensaje }}
+  </div>
+
+  <div class="alerta informacion" *ngIf="cargando">
+    Cargando información...
+  </div>
+
+  <!-- FILTROS -->
+
+  <section class="tarjeta filtros">
+
+    <div class="campo">
+
+      <label for="periodoCalificacion">
+        Periodo escolar
+      </label>
+
+      <select
+        id="periodoCalificacion"
+        [ngModel]="periodoSeleccionado"
+        (ngModelChange)="cambiarPeriodo($event)"
+        [disabled]="cargando || totalCambios > 0">
+
+        <option value="">
+          Seleccionar periodo
+        </option>
+
+        <option
+          *ngFor="let periodo of periodos"
+          [value]="periodo">
+
+          {{ periodo }}
+
+        </option>
+
+      </select>
+
+    </div>
+
+    <div class="campo">
+
+      <label for="claseCalificacion">
+        Materia y grupo
+      </label>
+
+      <select
+        id="claseCalificacion"
+        [ngModel]="claseSeleccionada"
+        (ngModelChange)="cambiarClase($event)"
+        [disabled]="cargando || totalCambios > 0">
+
+        <option value="">
+          Seleccionar clase
+        </option>
+
+        <option
+          *ngFor="let clase of clasesFiltradas"
+          [value]="clase.idClase">
+
+          {{ clase.nombreMat }}
+          — {{ clase.nombreGrupo }}
+          — {{ clase.idClase }}
+
+        </option>
+
+      </select>
+
+    </div>
+
+  </section>
+
+  <!-- SIN CLASES -->
+
+  <section
+    class="tarjeta vacio"
+    *ngIf="!claseActual && !cargando">
+
+    No hay una clase disponible para consultar.
+
+  </section>
+
+  <!-- INFORMACIÓN DE LA CLASE -->
+
+  <ng-container *ngIf="claseActual as clase">
+
+    <section class="tarjeta datos-clase">
+
+      <div>
+
+        <h2>{{ clase.nombreMat }}</h2>
+
+        <p>
+          {{ clase.idClase }}
+          · Grupo {{ clase.nombreGrupo }}
+          · Docente {{ clase.fk_cladoc }}
+        </p>
+
+      </div>
+
+      <span class="etiqueta">
+        {{ clase.estado }}
+      </span>
+
+    </section>
+
+    <!-- INDICADORES -->
+
+    <section class="indicadores">
+
+      <div class="tarjeta indicador">
+        <span>Alumnos</span>
+        <strong>{{ alumnos.length }}</strong>
+      </div>
+
+      <div class="tarjeta indicador">
+        <span>Unidades</span>
+        <strong>{{ unidades.length }}</strong>
+      </div>
+
+      <div class="tarjeta indicador">
+        <span>Cursando</span>
+        <strong>{{ totalCursando }}</strong>
+      </div>
+
+      <div class="tarjeta indicador">
+        <span>Evaluaciones cerradas</span>
+        <strong>{{ totalCerrados }}</strong>
+      </div>
+
+    </section>
+
+    <!-- PERMISOS -->
+
+    <div
+      class="alerta informacion"
+      *ngIf="!puedeEditar">
+
+      Modo de consulta. La captura de calificaciones
+      corresponde al docente asignado cuando la clase
+      y el periodo están activos.
+
+    </div>
+
+    <!-- TABLA DE CALIFICACIONES -->
+
+    <section class="tarjeta">
+
+      <div class="barra-tabla">
+
+        <div class="pestanas">
+
+          <button
+            class="btn"
+            [class.activo]="oportunidad === 1"
+            [disabled]="cargando || totalCambios > 0"
+            (click)="cambiarOportunidad(1)">
+
+            Primera oportunidad
+
+          </button>
+
+          <button
+            class="btn"
+            [class.activo]="oportunidad === 2"
+            [disabled]="cargando || totalCambios > 0"
+            (click)="cambiarOportunidad(2)">
+
+            Segunda oportunidad
+
+          </button>
+
+        </div>
+
+        <input
+          class="buscador"
+          type="search"
+          [(ngModel)]="busqueda"
+          placeholder="Buscar alumno..."
+          aria-label="Buscar alumno">
+
+      </div>
+
+      <div class="tabla-contenedor">
+
+        <table>
+
+          <thead>
+
+            <tr>
+
+              <th>Alumno</th>
+
+              <th
+                *ngFor="let unidad of unidades"
+                [title]="unidad.nombre_unidad">
+
+                U{{ unidad.n_unidad }}
+
+              </th>
+
+              <th>Promedio 1</th>
+              <th>Promedio 2</th>
+              <th>Estado</th>
+
+              <th *ngIf="puedeEditar">
+                Acciones
+              </th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let alumno of alumnosFiltrados">
+
+              <td class="columna-alumno">
+
+                <strong>
+                  {{ alumno.nombreAlumno }}
+                </strong>
+
+                <small>
+                  {{ alumno.nControl }}
+                </small>
+
+              </td>
+
+              <td *ngFor="let unidad of unidades">
+
+                <ng-container
+                  *ngIf="
+                    oportunidad === 1 ||
+                    requiereSegunda(alumno, unidad);
+                    else noAplica
+                  ">
+
+                  <input
+                    *ngIf="
+                      editable(alumno, unidad);
+                      else notaLectura
+                    "
+                    class="nota-input"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    [attr.aria-label]="
+                      alumno.nombreAlumno +
+                      ' unidad ' +
+                      unidad.n_unidad
+                    "
+                    [ngModel]="
+                      nota(alumno, unidad, oportunidad)
+                    "
+                    (ngModelChange)="
+                      cambiarNota(alumno, unidad, $event)
+                    ">
+
+                  <ng-template #notaLectura>
+
+                    <span
+                      class="nota"
+                      [class.reprobada]="
+                        nota(alumno, unidad, oportunidad)
+                          !== null &&
+                        (nota(alumno, unidad, oportunidad)
+                          ?? 0) < 70
+                      "
+                      [class.aprobada]="
+                        (nota(alumno, unidad, oportunidad)
+                          ?? -1) >= 70
+                      ">
+
+                      {{
+                        formatoNota(
+                          nota(
+                            alumno,
+                            unidad,
+                            oportunidad
+                          )
+                        )
+                      }}
+
+                    </span>
+
+                  </ng-template>
+
+                </ng-container>
+
+                <ng-template #noAplica>
+
+                  <span class="no-aplica">
+                    N/A
+                  </span>
+
+                </ng-template>
+
+              </td>
+
+              <td class="promedio">
+
+                {{
+                  formatoNota(
+                    alumno.resultado.promedioPrimera
+                  )
+                }}
+
+              </td>
+
+              <td class="promedio">
+
+                {{
+                  formatoNota(
+                    alumno.resultado.promedioSegunda
+                  )
+                }}
+
+              </td>
+
+              <td>
+
+                <span
+                  class="estado"
+                  [ngClass]="alumno.estado.toLowerCase()">
+
+                  {{ estadoEvaluacion(alumno) }}
+
+                </span>
+
+              </td>
+
+              <td *ngIf="puedeEditar">
+
+                <button
+                  class="btn secundario"
+                  [disabled]="
+                    cargando ||
+                    alumno.estado !== 'Cursando' ||
+                    !alumno.resultado.puedeCerrar ||
+                    totalCambios > 0
+                  "
+                  (click)="abrirCierre(alumno)">
+
+                  Cerrar
+
+                </button>
+
+              </td>
+
+            </tr>
+
+            <tr *ngIf="alumnosFiltrados.length === 0">
+
+              <td
+                class="vacio"
+                [attr.colspan]="
+                  unidades.length + (puedeEditar ? 5 : 4)
+                ">
+
+                No se encontraron alumnos.
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- GUARDADO -->
+
+      <div class="acciones" *ngIf="puedeEditar">
+
+        <span>
+          {{ totalCambios }} cambios pendientes
+        </span>
+
+        <button
+          class="btn secundario"
+          [disabled]="cargando || totalCambios === 0"
+          (click)="descartar()">
+
+          Descartar
+
+        </button>
+
+        <button
+          class="btn primario"
+          [disabled]="cargando || totalCambios === 0"
+          (click)="guardar()">
+
+          Guardar calificaciones
+
+        </button>
+
+      </div>
+
+    </section>
+
+    <!-- UNIDADES DE LA MATERIA -->
+
+    <section class="tarjeta">
+
+      <h3>Unidades de la materia</h3>
+
+      <div class="lista-unidades">
+
+        <div
+          class="unidad"
+          *ngFor="let unidad of unidades">
+
+          <strong>
+            Unidad {{ unidad.n_unidad }}
+          </strong>
+
+          <span>
+            {{ unidad.nombre_unidad }}
+          </span>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </ng-container>
+
+  <!-- CONFIRMACIÓN DE CIERRE -->
+
+  <div
+    class="modal-fondo"
+    *ngIf="alumnoCierre as alumno">
+
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tituloCierre">
+
+      <h2 id="tituloCierre">
+        Cerrar evaluación
+      </h2>
+
+      <p>
+        Alumno: <strong>{{ alumno.nombreAlumno }}</strong>
+      </p>
+
+      <p>
+        Resultado:
+        <strong>
+          {{
+            alumno.resultado.aprobada
+              ? 'Aprobada'
+              : 'Reprobada'
+          }}
+        </strong>
+      </p>
+
+      <p>
+        Promedio definitivo:
+        <strong>
+          {{
+            formatoNota(
+              alumno.resultado.promedioSegunda ??
+              alumno.resultado.promedioPrimera
+            )
+          }}
+        </strong>
+      </p>
+
+      <div class="alerta advertencia">
+
+        Una vez cerrada la evaluación, las calificaciones
+        no podrán modificarse mediante este módulo.
+
+      </div>
+
+      <div class="acciones">
+
+        <button
+          class="btn secundario"
+          [disabled]="cargando"
+          (click)="cancelarCierre()">
+
+          Cancelar
+
+        </button>
+
+        <button
+          class="btn primario"
+          [disabled]="cargando"
+          (click)="confirmarCierre()">
+
+          Confirmar cierre
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

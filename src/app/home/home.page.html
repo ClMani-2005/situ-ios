@@ -1,0 +1,131 @@
+<ion-header>
+
+  <ion-toolbar class="situ-toolbar">
+
+    <ion-title>
+
+      <div class="marca-toolbar">
+        <strong>SITU</strong>
+        <span>V0.9.0</span>
+      </div>
+
+    </ion-title>
+
+  </ion-toolbar>
+
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <div class="login-container">
+
+    <div class="logo-container">
+
+      <div class="logo">
+        <span>🎓</span>
+      </div>
+
+      <h1>SITU</h1>
+
+      <h2>
+        Sistema de Gestión Universitaria
+      </h2>
+
+      <span class="version-demo">
+        Versión de demostración
+      </span>
+
+    </div>
+
+    <ion-card class="login-card">
+
+      <ion-card-content>
+
+        <h2>Bienvenido</h2>
+
+        <p class="subtitulo">
+          Ingresa tus credenciales para continuar
+        </p>
+
+        <form (ngSubmit)="iniciarSesion()">
+
+          <div class="campo">
+
+            <label>Correo electrónico</label>
+
+            <ion-input
+              type="email"
+              name="correo"
+              placeholder="usuario@situ.example"
+              [(ngModel)]="correo"
+              required
+              autocomplete="username">
+            </ion-input>
+
+          </div>
+
+          <div class="campo">
+
+            <label>Contraseña</label>
+
+            <ion-input
+              type="password"
+              name="password"
+              placeholder="Escribe tu contraseña"
+              [(ngModel)]="password"
+              required
+              autocomplete="current-password">
+            </ion-input>
+
+          </div>
+
+          <ion-button
+            expand="block"
+            type="submit"
+            [disabled]="cargando">
+
+            {{
+              cargando
+                ? 'Verificando...'
+                : 'Iniciar sesión'
+            }}
+
+          </ion-button>
+
+        </form>
+
+        <div
+          class="mensaje-error"
+          *ngIf="mensaje">
+
+          {{ mensaje }}
+
+        </div>
+
+        <div
+          class="mensaje-exito"
+          *ngIf="mensajeExito">
+
+          {{ mensajeExito }}
+
+        </div>
+
+      </ion-card-content>
+
+    </ion-card>
+
+    <div class="pie">
+
+      <p>
+        Entorno local de demostración
+      </p>
+
+      <span>
+        SITU V0.9.0 · 2026
+      </span>
+
+    </div>
+
+  </div>
+
+</ion-content>

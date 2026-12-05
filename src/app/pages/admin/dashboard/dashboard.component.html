@@ -1,0 +1,1408 @@
+<div class="dashboard">
+
+  <!-- ENCABEZADO -->
+
+  <header class="dashboard-encabezado">
+
+    <div>
+      <span class="etiqueta-superior">
+        GESTIÓN UNIVERSITARIA
+      </span>
+
+      <h1>Dashboard administrativo</h1>
+
+      <p>
+        Información institucional y seguimiento académico.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="boton primario"
+      [disabled]="cargando"
+      (click)="actualizar()">
+
+      {{ cargando ? 'Actualizando...' : 'Actualizar datos' }}
+
+    </button>
+
+  </header>
+
+  <!-- FILTROS -->
+
+  <section class="panel filtros-panel">
+
+    <div class="filtros">
+
+      <label class="campo">
+
+        <span>Periodo escolar</span>
+
+        <select
+          [(ngModel)]="filtros.idPeriodo"
+          [disabled]="cargando || !catalogos"
+          (ngModelChange)="actualizar()">
+
+          <option value="" disabled>
+            Seleccionar periodo
+          </option>
+
+          <option
+            *ngFor="let p of catalogos?.periodos || []"
+            [value]="p.idPeriodo">
+
+            {{ p.nombrePeriodo }} - {{ p.estado }}
+
+          </option>
+
+        </select>
+
+      </label>
+
+      <label class="campo">
+
+        <span>Carrera</span>
+
+        <select
+          [(ngModel)]="filtros.idCarrera"
+          [disabled]="cargando || !catalogos"
+          (ngModelChange)="actualizar()">
+
+          <option value="">Todas las carreras</option>
+
+          <option
+            *ngFor="let c of catalogos?.carreras || []"
+            [value]="c.clave">
+
+            {{ c.nombre }}
+
+          </option>
+
+        </select>
+
+      </label>
+
+      <label class="campo">
+
+        <span>Área académica</span>
+
+        <select
+          [(ngModel)]="filtros.idArea"
+          [disabled]="cargando || !catalogos"
+          (ngModelChange)="actualizar()">
+
+          <option value="">Todas las áreas</option>
+
+          <option
+            *ngFor="let a of catalogos?.areas || []"
+            [value]="a.idArea">
+
+            {{ a.nombre }}
+
+          </option>
+
+        </select>
+
+      </label>
+
+      <button
+        type="button"
+        class="boton secundario"
+        [disabled]="cargando || !catalogos"
+        (click)="limpiarFiltros()">
+
+        Limpiar filtros
+
+      </button>
+
+    </div>
+
+    <p class="nota">
+      Los filtros afectan las estadísticas académicas
+      y de programación. Los indicadores institucionales
+      permanecen globales.
+    </p>
+
+  </section>
+
+  <!-- MENSAJES -->
+
+  <div
+    class="mensaje-error"
+    role="alert"
+    *ngIf="error">
+
+    <span>{{ error }}</span>
+
+    <button
+      type="button"
+      class="boton secundario"
+      [disabled]="cargando"
+      (click)="actualizar()">
+
+      Reintentar
+
+    </button>
+
+  </div>
+
+  <div
+    class="cargando"
+    role="status"
+    *ngIf="cargando">
+
+    <span class="spinner"></span>
+    Consultando información de la universidad...
+
+  </div>
+
+  <!-- CONTENIDO -->
+
+  <ng-container *ngIf="datos as d">
+
+    <div
+      class="contenido-dashboard"
+      [class.actualizando]="cargando"
+      [attr.aria-busy]="cargando">
+
+      <div class="informacion-periodo">
+
+        <div>
+
+          <span class="punto"></span>
+
+          {{ d.periodo?.nombrePeriodo || 'Sin periodo escolar' }}
+
+          <span class="estado">
+            {{ d.periodo?.estado || 'Sin definir' }}
+          </span>
+
+        </div>
+
+        <small>
+          Última consulta: {{ d.fechaConsulta }}
+        </small>
+
+      </div>
+
+      <!-- NAVEGACIÓN INTERNA -->
+
+      <nav class="pestanas" aria-label="Vistas del Dashboard">
+
+        <button
+          type="button"
+          *ngFor="let vista of vistas"
+          [class.seleccionada]="vistaActual === vista"
+          [attr.aria-pressed]="vistaActual === vista"
+          (click)="cambiarVista(vista)">
+
+          {{ vista }}
+
+          <span
+            class="contador-alertas"
+            *ngIf="vista === 'Alertas' && tiposAlertasActivas">
+
+            {{ tiposAlertasActivas }}
+
+          </span>
+
+        </button>
+
+      </nav>
+
+      <!-- ==================================== -->
+      <!-- RESUMEN GENERAL -->
+      <!-- ==================================== -->
+
+      <section *ngIf="vistaActual === 'Resumen'">
+
+        <div class="titulo-seccion">
+
+          <h2>Información institucional</h2>
+
+          <span>Datos globales</span>
+
+        </div>
+
+        <div class="indicadores">
+
+          <button
+            type="button"
+            class="indicador indicador-boton"
+            *ngFor="let t of tarjetasInstitucionales"
+            (click)="t.destino && irA(t.destino)">
+
+            <span
+              class="icono-indicador"
+              [ngClass]="t.color">
+
+              {{ t.icono }}
+
+            </span>
+
+            <span class="indicador-titulo">
+              {{ t.titulo }}
+            </span>
+
+            <strong>{{ t.valor }}</strong>
+
+            <small>Consultar módulo →</small>
+
+          </button>
+
+        </div>
+
+        <div class="titulo-seccion">
+
+          <h2>Resumen del periodo</h2>
+
+          <span>Datos filtrados</span>
+
+        </div>
+
+        <div class="indicadores">
+
+          <article
+            class="indicador"
+            *ngFor="let t of tarjetasAcademicas">
+
+            <span
+              class="icono-indicador"
+              [ngClass]="t.color">
+
+              {{ t.icono }}
+
+            </span>
+
+            <span class="indicador-titulo">
+              {{ t.titulo }}
+            </span>
+
+            <strong>{{ t.valor }}</strong>
+
+            <button
+              type="button"
+              class="enlace"
+              *ngIf="t.destino"
+              (click)="irA(t.destino)">
+
+              Consultar módulo →
+
+            </button>
+
+          </article>
+
+        </div>
+
+        <div class="columnas-dos">
+
+          <!-- ALUMNOS POR CARRERA -->
+
+          <article class="panel">
+
+            <h3>Alumnos activos por carrera</h3>
+
+            <p class="nota">
+              Distribución institucional.
+            </p>
+
+            <div
+              class="fila-grafica"
+              *ngFor="let c of d.alumnosPorCarrera">
+
+              <div class="fila-etiqueta">
+
+                <span>{{ c.nombre }}</span>
+
+                <strong>
+                  {{ entero(c.alumnosActivos) }}
+                </strong>
+
+              </div>
+
+              <div class="barra">
+
+                <div
+                  class="barra-azul"
+                  [style.width.%]="porcentajeRelativo(
+                    c.alumnosActivos,
+                    maxAlumnosCarrera
+                  )">
+                </div>
+
+              </div>
+
+            </div>
+
+            <div
+              class="vacio"
+              *ngIf="!d.alumnosPorCarrera.length">
+
+              No hay carreras registradas.
+
+            </div>
+
+            <p class="nota">
+              Un alumno puede pertenecer a varias carreras.
+            </p>
+
+          </article>
+
+          <!-- RENDIMIENTO -->
+
+          <article class="panel">
+
+            <h3>Rendimiento académico</h3>
+
+            <p class="nota">
+              Distribución de inscripciones del periodo.
+            </p>
+
+            <div class="grafica-rendimiento">
+
+              <div
+                class="grafica-circular"
+                [style.background]="fondoGrafica">
+
+                <div class="centro-grafica">
+
+                  <strong>
+                    {{ porcentaje(d.academico.tasaAprobacion) }}
+                  </strong>
+
+                  <span>Aprobación</span>
+
+                </div>
+
+              </div>
+
+              <div class="leyenda">
+
+                <div
+                  class="leyenda-fila"
+                  *ngFor="let s of segmentosRendimiento">
+
+                  <span
+                    class="color-leyenda"
+                    [style.background]="s.color">
+                  </span>
+
+                  <span>{{ s.nombre }}</span>
+
+                  <strong>{{ entero(s.valor) }}</strong>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <p class="nota">
+              La gráfica representa todas las inscripciones.
+              La tasa de aprobación solo considera
+              evaluaciones cerradas.
+            </p>
+
+          </article>
+
+        </div>
+
+        <!-- ACCESOS RÁPIDOS -->
+
+        <article class="panel">
+
+          <h3>Accesos rápidos</h3>
+
+          <div class="accesos">
+
+            <button
+              type="button"
+              *ngFor="let acceso of accesosRapidos"
+              (click)="irA(acceso.titulo)">
+
+              <span class="icono-acceso">
+                {{ acceso.icono }}
+              </span>
+
+              <span>{{ acceso.titulo }}</span>
+
+            </button>
+
+          </div>
+
+        </article>
+
+      </section>
+
+      <!-- ==================================== -->
+      <!-- ESTADÍSTICAS ACADÉMICAS -->
+      <!-- ==================================== -->
+
+      <section *ngIf="vistaActual === 'Académico'">
+
+        <div class="titulo-seccion">
+          <h2>Estadísticas académicas</h2>
+          <span>Periodo y filtros seleccionados</span>
+        </div>
+
+        <div class="indicadores">
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Inscripciones
+            </span>
+
+            <strong>
+              {{ entero(d.academico.totalInscripciones) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Aprobadas
+            </span>
+
+            <strong class="texto-verde">
+              {{ entero(d.academico.aprobadas) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Reprobadas
+            </span>
+
+            <strong class="texto-rojo">
+              {{ entero(d.academico.reprobadas) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Cursando
+            </span>
+
+            <strong class="texto-azul">
+              {{ entero(d.academico.cursando) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Bajas académicas
+            </span>
+
+            <strong>
+              {{ entero(d.academico.bajas) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Evaluaciones cerradas
+            </span>
+
+            <strong>
+              {{ entero(d.academico.evaluacionesCerradas) }}
+            </strong>
+
+          </article>
+
+        </div>
+
+        <!-- RENDIMIENTO POR CARRERA -->
+
+        <article class="panel">
+
+          <h3>Rendimiento por carrera</h3>
+
+          <div class="tabla-contenedor">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Carrera</th>
+                  <th>Inscripciones</th>
+                  <th>Aprobadas</th>
+                  <th>Reprobadas</th>
+                  <th>Cursando</th>
+                  <th>Bajas</th>
+                  <th>Promedio acreditadas</th>
+                  <th>Aprobación</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr *ngFor="let c of d.rendimientoPorCarrera">
+
+                  <td>{{ c.nombre }}</td>
+                  <td>{{ entero(c.inscripciones) }}</td>
+
+                  <td class="texto-verde">
+                    {{ entero(c.aprobadas) }}
+                  </td>
+
+                  <td class="texto-rojo">
+                    {{ entero(c.reprobadas) }}
+                  </td>
+
+                  <td>{{ entero(c.cursando) }}</td>
+                  <td>{{ entero(c.bajas) }}</td>
+                  <td>{{ decimal(c.promedio) }}</td>
+                  <td>{{ porcentaje(c.tasaAprobacion) }}</td>
+
+                </tr>
+
+                <tr *ngIf="!d.rendimientoPorCarrera.length">
+
+                  <td colspan="8" class="vacio">
+                    No existen registros para los filtros seleccionados.
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </article>
+
+        <!-- INSCRIPCIONES POR MATERIA -->
+
+        <article class="panel">
+
+          <h3>Inscripciones por materia</h3>
+
+          <div class="tabla-contenedor">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Clave</th>
+                  <th>Materia</th>
+                  <th>Inscripciones</th>
+                  <th>Cursando</th>
+                  <th>Aprobadas</th>
+                  <th>Reprobadas</th>
+                  <th>Bajas</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr *ngFor="let m of d.inscripcionesPorMateria">
+
+                  <td>{{ m.idMat }}</td>
+                  <td>{{ m.nombreMat }}</td>
+                  <td>{{ entero(m.totalInscripciones) }}</td>
+                  <td>{{ entero(m.cursando) }}</td>
+
+                  <td class="texto-verde">
+                    {{ entero(m.aprobadas) }}
+                  </td>
+
+                  <td class="texto-rojo">
+                    {{ entero(m.reprobadas) }}
+                  </td>
+
+                  <td>{{ entero(m.bajas) }}</td>
+
+                </tr>
+
+                <tr *ngIf="!d.inscripcionesPorMateria.length">
+
+                  <td colspan="7" class="vacio">
+                    No hay inscripciones para mostrar.
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </article>
+
+        <!-- AVANCE CURRICULAR -->
+
+        <article class="panel">
+
+          <h3>Avance curricular por carrera</h3>
+
+          <p class="nota">
+            Historial académico completo de alumnos activos.
+            Este apartado solo responde al filtro de carrera.
+          </p>
+
+          <div
+            class="avance-carrera"
+            *ngFor="let c of d.avancePorCarrera">
+
+            <h4>{{ c.nombre }}</h4>
+
+            <p class="nota">
+
+              Alumnos con retícula:
+              {{ entero(c.alumnosConReticula) }}
+
+              · Planes con materias:
+              {{ entero(c.alumnosConPlanValido) }}
+
+            </p>
+
+            <div class="fila-etiqueta">
+
+              <span>Avance promedio por materias</span>
+
+              <strong>
+                {{ porcentaje(c.promedioAvanceMaterias) }}
+              </strong>
+
+            </div>
+
+            <div class="barra">
+
+              <div
+                class="barra-azul"
+                [style.width.%]="anchoBarra(
+                  c.promedioAvanceMaterias
+                )">
+              </div>
+
+            </div>
+
+            <div class="fila-etiqueta">
+
+              <span>Avance promedio por créditos</span>
+
+              <strong>
+                {{ porcentaje(c.promedioAvanceCreditos) }}
+              </strong>
+
+            </div>
+
+            <div class="barra">
+
+              <div
+                class="barra-verde"
+                [style.width.%]="anchoBarra(
+                  c.promedioAvanceCreditos
+                )">
+              </div>
+
+            </div>
+
+          </div>
+
+          <div
+            class="vacio"
+            *ngIf="!d.avancePorCarrera.length">
+
+            No existen planes asignados para mostrar.
+
+          </div>
+
+        </article>
+
+      </section>
+
+      <!-- ==================================== -->
+      <!-- DOCENTES -->
+      <!-- ==================================== -->
+
+      <section *ngIf="vistaActual === 'Docentes'">
+
+        <div class="titulo-seccion">
+          <h2>Personal docente</h2>
+          <span>Información institucional</span>
+        </div>
+
+        <div class="indicadores">
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Total de docentes
+            </span>
+
+            <strong>
+              {{ entero(d.institucional.totalDocentes) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Docentes activos
+            </span>
+
+            <strong>
+              {{ entero(d.institucional.docentesActivos) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Áreas activas
+            </span>
+
+            <strong>
+              {{ entero(d.institucional.areasActivas) }}
+            </strong>
+
+          </article>
+
+        </div>
+
+        <div class="columnas-dos">
+
+          <article class="panel">
+
+            <h3>Docentes activos por área</h3>
+
+            <div
+              class="fila-grafica"
+              *ngFor="let a of d.docentesPorArea">
+
+              <div class="fila-etiqueta">
+
+                <span>{{ a.nombre }}</span>
+
+                <strong>
+                  {{ entero(a.docentesActivos) }}
+                </strong>
+
+              </div>
+
+              <div class="barra">
+
+                <div
+                  class="barra-azul"
+                  [style.width.%]="porcentajeRelativo(
+                    a.docentesActivos,
+                    maxDocentesArea
+                  )">
+                </div>
+
+              </div>
+
+            </div>
+
+            <div
+              class="vacio"
+              *ngIf="!d.docentesPorArea.length">
+
+              No hay áreas registradas.
+
+            </div>
+
+          </article>
+
+          <article class="panel">
+
+            <h3>Contratos vigentes por tipo</h3>
+
+            <div class="tabla-contenedor">
+
+              <table>
+
+                <thead>
+                  <tr>
+                    <th>Tipo</th>
+                    <th>Contratos</th>
+                    <th>Horas contratadas</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  <tr *ngFor="let c of d.contratosPorTipo">
+
+                    <td>{{ c.tipo }}</td>
+                    <td>{{ entero(c.total) }}</td>
+                    <td>{{ entero(c.horasContratadas) }}</td>
+
+                  </tr>
+
+                  <tr *ngIf="!d.contratosPorTipo.length">
+
+                    <td colspan="3" class="vacio">
+                      No hay contratos vigentes.
+                    </td>
+
+                  </tr>
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </article>
+
+        </div>
+
+        <article class="panel">
+
+          <h3>Carga docente semanal</h3>
+
+          <p class="nota">
+            Horas de clases activas y programadas
+            correspondientes al periodo y filtros seleccionados.
+          </p>
+
+          <div
+            class="fila-grafica"
+            *ngFor="let docente of d.cargaDocente">
+
+            <div class="fila-etiqueta">
+
+              <span>
+
+                {{ docente.nombreDocente }}
+
+                <small>
+                  · {{ entero(docente.totalClases) }} clases
+                </small>
+
+              </span>
+
+              <strong>
+                {{ decimal(docente.horasSemanales) }} h
+              </strong>
+
+            </div>
+
+            <div class="barra">
+
+              <div
+                class="barra-morada"
+                [style.width.%]="porcentajeRelativo(
+                  docente.horasSemanales,
+                  maxCargaDocente
+                )">
+              </div>
+
+            </div>
+
+          </div>
+
+          <div
+            class="vacio"
+            *ngIf="!d.cargaDocente.length">
+
+            No hay carga docente asignada para estos filtros.
+
+          </div>
+
+        </article>
+
+      </section>
+
+      <!-- ==================================== -->
+      <!-- INFRAESTRUCTURA -->
+      <!-- ==================================== -->
+
+      <section *ngIf="vistaActual === 'Infraestructura'">
+
+        <div class="titulo-seccion">
+
+          <h2>Infraestructura y programación</h2>
+
+          <span>Periodo y filtros seleccionados</span>
+
+        </div>
+
+        <div class="indicadores">
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Total de clases
+            </span>
+
+            <strong>
+              {{ entero(d.programacion.totalClases) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Horas semanales asignadas
+            </span>
+
+            <strong>
+              {{ decimal(d.programacion.horasSemanales) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Salones utilizados
+            </span>
+
+            <strong>
+              {{ entero(d.programacion.salonesUtilizados) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Ocupación horaria
+            </span>
+
+            <strong>
+              {{ porcentaje(ocupacionHorariaGeneral) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Capacidad total de clases
+            </span>
+
+            <strong>
+              {{ entero(d.programacion.capacidadTotal) }}
+            </strong>
+
+          </article>
+
+          <article class="indicador">
+
+            <span class="indicador-titulo">
+              Ocupación por capacidad
+            </span>
+
+            <strong>
+              {{ porcentaje(d.programacion.ocupacionCapacidad) }}
+            </strong>
+
+          </article>
+
+        </div>
+
+        <div class="columnas-dos">
+
+          <article class="panel">
+
+            <h3>Estado de las clases</h3>
+
+            <div class="dato-fila">
+
+              <span>Programadas</span>
+
+              <strong>
+                {{ entero(d.programacion.programadas) }}
+              </strong>
+
+            </div>
+
+            <div class="dato-fila">
+
+              <span>Activas</span>
+
+              <strong class="texto-verde">
+                {{ entero(d.programacion.activas) }}
+              </strong>
+
+            </div>
+
+            <div class="dato-fila">
+
+              <span>Finalizadas</span>
+
+              <strong>
+                {{ entero(d.programacion.finalizadas) }}
+              </strong>
+
+            </div>
+
+            <div class="dato-fila">
+
+              <span>Canceladas</span>
+
+              <strong class="texto-rojo">
+                {{ entero(d.programacion.canceladas) }}
+              </strong>
+
+            </div>
+
+          </article>
+
+          <article class="panel">
+
+            <h3>Ocupación por tipo de salón</h3>
+
+            <div
+              class="fila-grafica"
+              *ngFor="let t of d.ocupacionPorTipo">
+
+              <div class="fila-etiqueta">
+
+                <span>{{ t.tipo }}</span>
+
+                <strong>
+                  {{ porcentaje(t.porcentajeOcupacion) }}
+                </strong>
+
+              </div>
+
+              <div class="barra">
+
+                <div
+                  class="barra-verde"
+                  [style.width.%]="anchoBarra(
+                    t.porcentajeOcupacion
+                  )">
+                </div>
+
+              </div>
+
+              <p class="nota">
+
+                {{ entero(t.horasAsignadas) }} de
+                {{ entero(t.horasDisponibles) }}
+                horas semanales.
+
+              </p>
+
+            </div>
+
+            <div
+              class="vacio"
+              *ngIf="!d.ocupacionPorTipo.length">
+
+              No hay información de salones.
+
+            </div>
+
+          </article>
+
+        </div>
+
+        <!-- OCUPACIÓN POR SALÓN -->
+
+        <article class="panel">
+
+          <h3>Ocupación horaria por salón</h3>
+
+          <p class="nota">
+            Capacidad teórica de 84 horas semanales por salón,
+            de lunes a sábado entre las 07:00 y las 21:00.
+            No representa asistencia real.
+          </p>
+
+          <div class="tabla-contenedor">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Salón</th>
+                  <th>Tipo</th>
+                  <th>Capacidad</th>
+                  <th>Horas asignadas</th>
+                  <th>Horas disponibles</th>
+                  <th>Ocupación</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr *ngFor="let s of d.ocupacionPorSalon">
+
+                  <td>{{ s.nomSalon }}</td>
+                  <td>{{ s.tipo }}</td>
+                  <td>{{ entero(s.capacidad) }}</td>
+                  <td>{{ entero(s.horasAsignadas) }}</td>
+                  <td>{{ entero(s.horasDisponibles) }}</td>
+
+                  <td>
+
+                    <div class="ocupacion-celda">
+
+                      <span>
+                        {{ porcentaje(s.porcentajeOcupacion) }}
+                      </span>
+
+                      <div class="barra">
+
+                        <div
+                          class="barra-azul"
+                          [style.width.%]="anchoBarra(
+                            s.porcentajeOcupacion
+                          )">
+                        </div>
+
+                      </div>
+
+                    </div>
+
+                  </td>
+
+                </tr>
+
+                <tr *ngIf="!d.ocupacionPorSalon.length">
+
+                  <td colspan="6" class="vacio">
+                    No hay salones para mostrar.
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </article>
+
+        <!-- CAPACIDAD DE CLASES -->
+
+        <article class="panel">
+
+          <h3>Capacidad y ocupación de clases</h3>
+
+          <p class="nota">
+            La capacidad efectiva corresponde al menor valor
+            entre la capacidad del grupo y sus salones asignados.
+            Se cuentan todos los inscritos de cada clase.
+          </p>
+
+          <div class="tabla-contenedor">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Clase</th>
+                  <th>Materia</th>
+                  <th>Grupo</th>
+                  <th>Capacidad</th>
+                  <th>Inscritos</th>
+                  <th>Disponibles</th>
+                  <th>Ocupación</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr *ngFor="let c of d.ocupacionPorClase">
+
+                  <td>{{ c.idClase }}</td>
+                  <td>{{ c.nombreMat }}</td>
+                  <td>{{ c.nombreGrupo }}</td>
+                  <td>{{ entero(c.capacidadEfectiva) }}</td>
+                  <td>{{ entero(c.inscritos) }}</td>
+
+                  <td>
+
+                    <span
+                      class="estado"
+                      [class.estado-rojo]="numero(
+                        c.lugaresDisponibles
+                      ) === 0"
+                      [class.estado-verde]="numero(
+                        c.lugaresDisponibles
+                      ) > 0">
+
+                      {{ entero(c.lugaresDisponibles) }}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <span
+                      [class.texto-rojo]="numero(
+                        c.porcentajeOcupacion
+                      ) >= 100">
+
+                      {{ porcentaje(c.porcentajeOcupacion) }}
+
+                    </span>
+
+                  </td>
+
+                </tr>
+
+                <tr *ngIf="!d.ocupacionPorClase.length">
+
+                  <td colspan="7" class="vacio">
+                    No hay clases activas o programadas.
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </article>
+
+      </section>
+
+      <!-- ==================================== -->
+      <!-- ALERTAS ADMINISTRATIVAS -->
+      <!-- ==================================== -->
+
+      <section *ngIf="vistaActual === 'Alertas'">
+
+        <div class="titulo-seccion">
+
+          <h2>Alertas administrativas</h2>
+
+          <span>
+            {{ tiposAlertasActivas }} categorías con registros
+          </span>
+
+        </div>
+
+        <div class="alertas-grid">
+
+          <article
+            class="alerta"
+            *ngFor="let a of alertasVisuales"
+            [class.alerta-alta]="
+              a.cantidad > 0 && a.prioridad === 'alta'
+            "
+            [class.alerta-media]="
+              a.cantidad > 0 && a.prioridad === 'media'
+            ">
+
+            <div class="alerta-encabezado">
+
+              <span class="estado">
+
+                {{ a.alcance }}
+
+              </span>
+
+              <strong class="alerta-numero">
+                {{ entero(a.cantidad) }}
+              </strong>
+
+            </div>
+
+            <h3>{{ a.titulo }}</h3>
+
+            <p>{{ a.descripcion }}</p>
+
+            <button
+              type="button"
+              class="enlace"
+              (click)="irA(a.destino)">
+
+              Consultar {{ a.destino }} →
+
+            </button>
+
+          </article>
+
+        </div>
+
+        <article class="panel">
+
+          <h3>Contratos próximos a vencer</h3>
+
+          <div class="tabla-contenedor">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Folio</th>
+                  <th>Docente</th>
+                  <th>Contrato</th>
+                  <th>Fecha de vencimiento</th>
+                  <th>Días restantes</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr *ngFor="let c of d.contratosProximosVencer">
+
+                  <td>{{ c.folio }}</td>
+                  <td>{{ c.nombreDocente }}</td>
+                  <td>{{ c.tipo }}</td>
+                  <td>{{ c.fechaFin }}</td>
+
+                  <td>
+
+                    <span
+                      class="estado"
+                      [class.estado-rojo]="
+                        numero(c.diasRestantes) <= 7
+                      ">
+
+                      {{ entero(c.diasRestantes) }} días
+
+                    </span>
+
+                  </td>
+
+                </tr>
+
+                <tr *ngIf="!d.contratosProximosVencer.length">
+
+                  <td colspan="5" class="vacio">
+                    No hay contratos próximos a vencer.
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </article>
+
+      </section>
+
+      <footer class="dashboard-pie">
+
+        Sistema de Gestión Universitaria · V1.0
+
+      </footer>
+
+    </div>
+
+  </ng-container>
+
+</div>

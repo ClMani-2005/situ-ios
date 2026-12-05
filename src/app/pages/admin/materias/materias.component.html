@@ -1,0 +1,378 @@
+<div class="modulo">
+
+  <div class="encabezado">
+
+    <div>
+      <h1>Gestión de materias</h1>
+      <p>Administra asignaturas, unidades y prerrequisitos.</p>
+    </div>
+
+    <button class="btn-primario" (click)="nueva()">
+      + Nueva materia
+    </button>
+
+  </div>
+
+  <div class="estadisticas">
+
+    <div class="estadistica">
+      <span>Total de materias</span>
+      <strong>{{ materias.length }}</strong>
+    </div>
+
+    <div class="estadistica">
+      <span>Materias activas</span>
+      <strong>{{ activas }}</strong>
+    </div>
+
+    <div class="estadistica">
+      <span>Unidades temáticas</span>
+      <strong>{{ totalUnidades }}</strong>
+    </div>
+
+    <div class="estadistica">
+      <span>Relaciones de prerrequisitos</span>
+      <strong>{{ totalRequisitos }}</strong>
+    </div>
+
+  </div>
+
+  <div class="aviso exito" *ngIf="mensaje">
+    {{ mensaje }}
+  </div>
+
+  <div class="aviso error" *ngIf="error && !modal">
+    {{ error }}
+  </div>
+
+  <div class="panel">
+
+    <div class="filtros">
+
+      <input [(ngModel)]="busqueda"
+             placeholder="Buscar materia...">
+
+      <select [(ngModel)]="filtroEstado">
+        <option value="">Todos los estados</option>
+        <option value="Activo">Activo</option>
+        <option value="Inactivo">Inactivo</option>
+      </select>
+
+      <button class="btn-secundario" (click)="cargar()">
+        Actualizar
+      </button>
+
+    </div>
+
+    <div class="vacio" *ngIf="cargando">
+      Cargando materias...
+    </div>
+
+    <div class="tabla-contenedor" *ngIf="!cargando">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Clave</th>
+            <th>Materia</th>
+            <th>Créditos</th>
+            <th>Unidades</th>
+            <th>Prerrequisitos</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let m of filtradas">
+
+            <td class="clave">{{ m.idMat }}</td>
+
+            <td>
+              <strong>{{ m.nombreMat }}</strong>
+              <div class="texto-secundario">
+                {{ m.descripcion || '' }}
+              </div>
+            </td>
+
+            <td>{{ m.creditos }}</td>
+            <td>{{ m.totalUnidades }}</td>
+            <td>{{ m.totalPrerrequisitos }}</td>
+
+            <td>
+              <span class="estado"
+                [class.activo]="m.estado === 'Activo'"
+                [class.inactivo]="m.estado === 'Inactivo'">
+                {{ m.estado }}
+              </span>
+            </td>
+
+            <td>
+
+              <div class="acciones">
+
+                <button class="btn-secundario"
+                        (click)="editar(m)">
+                  Editar
+                </button>
+
+                <button class="btn-secundario"
+                        (click)="abrirUnidades(m)">
+                  Unidades
+                </button>
+
+                <button class="btn-amarillo"
+                        (click)="abrirPrerrequisitos(m)">
+                  Prerrequisitos
+                </button>
+
+                <button
+                  [class.btn-peligro]="m.estado === 'Activo'"
+                  [class.btn-verde]="m.estado === 'Inactivo'"
+                  (click)="cambiarEstado(m)">
+
+                  {{ m.estado === 'Activo'
+                    ? 'Desactivar' : 'Activar' }}
+
+                </button>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+      <div class="vacio" *ngIf="filtradas.length === 0">
+        No se encontraron materias.
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Formulario de materia -->
+
+  <div class="modal-fondo" *ngIf="modal === 'materia'">
+
+    <div class="modal">
+
+      <h2>{{ editando ? 'Editar materia' : 'Nueva materia' }}</h2>
+
+      <div class="aviso error" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <form class="formulario" (ngSubmit)="guardarMateria()">
+
+        <div class="formulario-doble">
+
+          <div class="campo">
+            <label>Clave *</label>
+
+            <input name="idMat"
+                   [(ngModel)]="formulario.idMat"
+                   [disabled]="editando"
+                   maxlength="10"
+                   required>
+          </div>
+
+          <div class="campo">
+            <label>Créditos *</label>
+
+            <input type="number"
+                   name="creditos"
+                   [(ngModel)]="formulario.creditos"
+                   min="0"
+                   step="1"
+                   required>
+          </div>
+
+        </div>
+
+        <div class="campo">
+          <label>Nombre de la materia *</label>
+
+          <input name="nombreMat"
+                 [(ngModel)]="formulario.nombreMat"
+                 maxlength="100"
+                 required>
+        </div>
+
+        <div class="campo">
+          <label>Descripción</label>
+
+          <textarea name="descripcion"
+                    [(ngModel)]="formulario.descripcion"
+                    maxlength="500"
+                    rows="4">
+          </textarea>
+        </div>
+
+        <div class="modal-acciones">
+
+          <button type="button"
+                  class="btn-secundario"
+                  (click)="cerrar()"
+                  [disabled]="guardando">
+            Cancelar
+          </button>
+
+          <button type="submit"
+                  class="btn-primario"
+                  [disabled]="guardando">
+            Guardar materia
+          </button>
+
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- Formulario de unidades -->
+
+  <div class="modal-fondo" *ngIf="modal === 'unidades'">
+
+    <div class="modal">
+
+      <h2>Unidades temáticas</h2>
+
+      <p class="texto-secundario">
+        {{ seleccionada?.nombreMat }}
+      </p>
+
+      <div class="aviso error" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <div class="vacio" *ngIf="cargandoDetalle">
+        Cargando unidades...
+      </div>
+
+      <div *ngIf="!cargandoDetalle">
+
+        <div class="unidad-fila"
+             *ngFor="let u of unidades; let i = index">
+
+          <input type="number"
+                 [(ngModel)]="u.n_unidad"
+                 [disabled]="!!u.idUnidad"
+                 min="1"
+                 step="1">
+
+          <input [(ngModel)]="u.nombre_unidad"
+                 maxlength="100"
+                 placeholder="Nombre de la unidad">
+
+          <button class="btn-peligro"
+                  *ngIf="!u.idUnidad"
+                  (click)="quitarUnidadNueva(i)">
+            Quitar
+          </button>
+
+        </div>
+
+        <button class="btn-secundario"
+                (click)="agregarUnidad()">
+          + Agregar unidad
+        </button>
+
+        <p class="texto-secundario">
+          Las unidades existentes se conservan para
+          proteger el historial académico.
+        </p>
+
+      </div>
+
+      <div class="modal-acciones">
+
+        <button class="btn-secundario"
+                (click)="cerrar()"
+                [disabled]="guardando || cargandoDetalle">
+          Cancelar
+        </button>
+
+        <button class="btn-primario"
+                (click)="guardarUnidades()"
+                [disabled]="guardando || cargandoDetalle">
+          Guardar unidades
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Formulario de prerrequisitos -->
+
+  <div class="modal-fondo"
+       *ngIf="modal === 'prerrequisitos'">
+
+    <div class="modal">
+
+      <h2>Prerrequisitos</h2>
+
+      <p class="texto-secundario">
+        Selecciona las materias que deben aprobarse
+        antes de cursar {{ seleccionada?.nombreMat }}.
+      </p>
+
+      <div class="aviso error" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <div class="vacio" *ngIf="cargandoDetalle">
+        Cargando prerrequisitos...
+      </div>
+
+      <div *ngIf="!cargandoDetalle">
+
+        <label class="requisito-fila"
+               *ngFor="let m of disponiblesRequisitos">
+
+          <input type="checkbox"
+                 [checked]="requisitos.includes(m.idMat)"
+                 (change)="alternarRequisito(m.idMat, $event)">
+
+          <div>
+            <strong>{{ m.nombreMat }}</strong>
+
+            <div class="texto-secundario">
+              {{ m.idMat }} · {{ m.creditos }} créditos
+              · {{ m.estado }}
+            </div>
+          </div>
+
+        </label>
+
+        <p class="texto-secundario">
+          Seleccionadas: {{ requisitos.length }}
+        </p>
+
+      </div>
+
+      <div class="modal-acciones">
+
+        <button class="btn-secundario"
+                (click)="cerrar()"
+                [disabled]="guardando || cargandoDetalle">
+          Cancelar
+        </button>
+
+        <button class="btn-primario"
+                (click)="guardarPrerrequisitos()"
+                [disabled]="guardando || cargandoDetalle">
+          Guardar prerrequisitos
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+
+</div>

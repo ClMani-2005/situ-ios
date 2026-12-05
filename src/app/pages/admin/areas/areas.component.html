@@ -1,0 +1,432 @@
+
+<section class="modulo">
+
+  <div class="encabezado">
+    <div>
+      <h1>Gestión de áreas académicas</h1>
+      <p>Administra las áreas académicas de la universidad.</p>
+    </div>
+
+    <button class="btn primario" (click)="abrirNuevo()">
+      + Nueva área
+    </button>
+  </div>
+
+  <div class="estadisticas">
+
+    <div class="tarjeta">
+      <span>Total de áreas</span>
+      <strong>{{ areas.length }}</strong>
+    </div>
+
+    <div class="tarjeta verde">
+      <span>Áreas activas</span>
+      <strong>{{ totalActivas }}</strong>
+    </div>
+
+    <div class="tarjeta roja">
+      <span>Áreas inactivas</span>
+      <strong>{{ totalInactivas }}</strong>
+    </div>
+
+    <div class="tarjeta">
+      <span>Docentes asignados</span>
+      <strong>{{ totalDocentes }}</strong>
+    </div>
+
+  </div>
+
+  <div class="alerta exito" *ngIf="mensaje">
+    {{ mensaje }}
+    <button (click)="mensaje = ''">×</button>
+  </div>
+
+  <div class="alerta peligro" *ngIf="error && !modal">
+    {{ error }}
+    <button (click)="error = ''">×</button>
+  </div>
+
+  <div class="panel">
+
+    <div class="filtros">
+
+      <input
+        type="search"
+        placeholder="Buscar área por nombre o clave..."
+        [(ngModel)]="busqueda"
+      >
+
+      <select [(ngModel)]="filtroEstado">
+        <option value="">Todos los estados</option>
+        <option value="Activo">Activas</option>
+        <option value="Inactivo">Inactivas</option>
+      </select>
+
+      <button
+        class="btn secundario"
+        (click)="cargar()"
+        [disabled]="cargando">
+        Actualizar
+      </button>
+
+    </div>
+
+    <div class="vacio" *ngIf="cargando">
+      Cargando áreas académicas...
+    </div>
+
+    <div
+      class="vacio"
+      *ngIf="!cargando && areasFiltradas.length === 0">
+      No se encontraron áreas académicas.
+    </div>
+
+    <div class="rejilla" *ngIf="!cargando">
+
+      <article
+        class="area-card"
+        *ngFor="let area of areasFiltradas">
+
+        <div class="area-cabecera">
+
+          <div>
+            <span class="clave">{{ area.idArea }}</span>
+            <h3>{{ area.Nombre_Area }}</h3>
+            <p>{{ area.edificio }}</p>
+          </div>
+
+          <span
+            class="estado"
+            [class.activo]="area.estado === 'Activo'"
+            [class.inactivo]="area.estado === 'Inactivo'">
+            {{ area.estado }}
+          </span>
+
+        </div>
+
+        <div class="responsables">
+
+          <div>
+            <small>Jefe de área</small>
+            <strong>{{ area.jefe || 'Sin asignar' }}</strong>
+          </div>
+
+          <div>
+            <small>Subjefe académico</small>
+            <strong>{{ area.subjefe || 'Sin asignar' }}</strong>
+          </div>
+
+        </div>
+
+        <div class="conteo">
+          <span>
+            {{ area.totalDocentes }} docentes asignados
+          </span>
+          <span>
+            {{ area.docentesActivos }} activos
+          </span>
+        </div>
+
+        <div class="acciones">
+
+          <button
+            class="btn azul"
+            (click)="abrirDetalle(area)">
+            Ver
+          </button>
+
+          <button
+            class="btn amarillo"
+            (click)="abrirEditar(area)">
+            Editar
+          </button>
+
+          <button
+            class="btn azul"
+            [disabled]="area.estado !== 'Activo'"
+            (click)="abrirAsignar(area)">
+            Asignar
+          </button>
+
+          <button
+            class="btn verde"
+            [disabled]="area.estado !== 'Activo'"
+            (click)="abrirResponsables(area)">
+            Responsables
+          </button>
+
+        </div>
+
+      </article>
+
+    </div>
+
+    <div class="pie">
+      Mostrando {{ areasFiltradas.length }}
+      de {{ areas.length }} áreas.
+    </div>
+
+  </div>
+
+</section>
+
+<!-- Ventanas modales -->
+
+<div class="modal-fondo" *ngIf="modal">
+
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-area">
+
+    <div class="modal-cabecera">
+
+      <h2 id="titulo-modal-area">
+        {{ modal === 'nuevo' ? 'Registrar área' :
+           modal === 'editar' ? 'Editar área' :
+           modal === 'asignar' ? 'Asignar docente' :
+           modal === 'responsables' ? 'Designar responsables' :
+           'Información del área' }}
+      </h2>
+
+      <button
+        aria-label="Cerrar"
+        [disabled]="guardando"
+        (click)="cerrarModal()">×</button>
+
+    </div>
+
+    <div class="modal-cuerpo">
+
+      <div class="alerta peligro" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <!-- Crear y editar -->
+
+      <form
+        *ngIf="modal === 'nuevo' || modal === 'editar'"
+        (ngSubmit)="guardarArea()">
+
+        <label>Clave del área *</label>
+        <input
+          name="idArea"
+          [(ngModel)]="formulario.idArea"
+          maxlength="10"
+          [readonly]="modal === 'editar'"
+          required
+        >
+
+        <label>Nombre del área *</label>
+        <input
+          name="nombre"
+          [(ngModel)]="formulario.Nombre_Area"
+          maxlength="50"
+          required
+        >
+
+        <label>Edificio *</label>
+        <select
+          name="edificio"
+          [(ngModel)]="formulario.fk_areedi"
+          required>
+
+          <option value="">Seleccionar edificio</option>
+
+          <option
+            *ngFor="let e of edificios"
+            [value]="e.idEdi">
+            {{ e.n_edi }}
+          </option>
+
+        </select>
+
+        <ng-container *ngIf="modal === 'editar'">
+
+          <label>Estado</label>
+          <select
+            name="estado"
+            [(ngModel)]="formulario.estado">
+            <option value="Activo">Activo</option>
+            <option value="Inactivo">Inactivo</option>
+          </select>
+
+        </ng-container>
+
+        <div class="modal-pie">
+          <button
+            type="button"
+            class="btn secundario"
+            [disabled]="guardando"
+            (click)="cerrarModal()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn primario"
+            [disabled]="guardando">
+            {{ guardando ? 'Guardando...' : 'Guardar área' }}
+          </button>
+        </div>
+
+      </form>
+
+      <!-- Asignar docente -->
+
+      <form
+        *ngIf="modal === 'asignar'"
+        (ngSubmit)="guardarAsignacion()">
+
+        <h3>{{ seleccionada?.Nombre_Area }}</h3>
+
+        <label>Docente *</label>
+
+        <select
+          name="docente"
+          [(ngModel)]="claveDocente"
+          required>
+
+          <option value="">Seleccionar docente</option>
+
+          <option
+            *ngFor="let d of docentesDisponibles"
+            [value]="d.clave">
+            {{ d.clave }} - {{ nombreDocente(d) }}
+          </option>
+
+        </select>
+
+        <div class="nota">
+          Los docentes con contratos activos o responsabilidades
+          académicas no podrán trasladarse hasta resolver
+          dichas relaciones.
+        </div>
+
+        <div class="modal-pie">
+
+          <button
+            type="button"
+            class="btn secundario"
+            [disabled]="guardando"
+            (click)="cerrarModal()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn primario"
+            [disabled]="guardando">
+            Asignar docente
+          </button>
+
+        </div>
+
+      </form>
+
+      <!-- Responsables -->
+
+      <form
+        *ngIf="modal === 'responsables'"
+        (ngSubmit)="guardarResponsables()">
+
+        <h3>{{ seleccionada?.Nombre_Area }}</h3>
+
+        <label>Jefe de área</label>
+
+        <select name="jefe" [(ngModel)]="jefe">
+
+          <option value="">Sin asignar</option>
+
+          <option
+            *ngFor="let d of jefesDisponibles"
+            [value]="d.clave">
+            {{ nombreDocente(d) }}
+          </option>
+
+        </select>
+
+        <label>Subjefe académico</label>
+
+        <select name="subjefe" [(ngModel)]="subjefe">
+
+          <option value="">Sin asignar</option>
+
+          <option
+            *ngFor="let d of responsablesDisponibles"
+            [value]="d.clave"
+            [disabled]="d.clave === jefe">
+            {{ nombreDocente(d) }}
+          </option>
+
+        </select>
+
+        <div class="nota">
+          Los responsables deben estar activos y pertenecer
+          a esta área académica.
+        </div>
+
+        <div class="modal-pie">
+
+          <button
+            type="button"
+            class="btn secundario"
+            [disabled]="guardando"
+            (click)="cerrarModal()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn primario"
+            [disabled]="guardando">
+            Guardar responsables
+          </button>
+
+        </div>
+
+      </form>
+
+      <!-- Información -->
+
+      <div *ngIf="modal === 'detalle' && seleccionada">
+
+        <h3>{{ seleccionada.Nombre_Area }}</h3>
+
+        <p>Clave: {{ seleccionada.idArea }}</p>
+        <p>Edificio: {{ seleccionada.edificio }}</p>
+        <p>Estado: {{ seleccionada.estado }}</p>
+        <p>Jefe: {{ seleccionada.jefe || 'Sin asignar' }}</p>
+        <p>Subjefe: {{ seleccionada.subjefe || 'Sin asignar' }}</p>
+
+        <h3>Docentes asignados</h3>
+
+        <div
+          class="docente-fila"
+          *ngFor="let d of docentesDelArea">
+
+          <strong>{{ nombreDocente(d) }}</strong>
+          <small>{{ d.clave }} · {{ d.cargo }} · {{ d.estado }}</small>
+
+        </div>
+
+        <p *ngIf="docentesDelArea.length === 0">
+          No hay docentes asignados.
+        </p>
+
+        <div class="modal-pie">
+          <button
+            class="btn primario"
+            (click)="cerrarModal()">
+            Cerrar
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

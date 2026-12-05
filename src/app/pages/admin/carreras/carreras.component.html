@@ -1,0 +1,214 @@
+<div class="modulo">
+
+  <div class="encabezado">
+    <div>
+      <h1>Gestión de carreras</h1>
+      <p>Administra la oferta académica institucional.</p>
+    </div>
+
+    <button class="btn-primario" (click)="nueva()">
+      + Nueva carrera
+    </button>
+  </div>
+
+  <div class="estadisticas">
+
+    <div class="estadistica">
+      <span>Total de carreras</span>
+      <strong>{{ carreras.length }}</strong>
+    </div>
+
+    <div class="estadistica">
+      <span>Carreras activas</span>
+      <strong>{{ activas }}</strong>
+    </div>
+
+    <div class="estadistica">
+      <span>Carreras inactivas</span>
+      <strong>{{ inactivas }}</strong>
+    </div>
+
+    <div class="estadistica">
+      <span>Inscripciones activas por carrera</span>
+      <strong>{{ matriculasActivas }}</strong>
+    </div>
+
+  </div>
+
+  <div class="aviso exito" *ngIf="mensaje">
+    {{ mensaje }}
+  </div>
+
+  <div class="aviso error"
+       *ngIf="error && !modalAbierto">
+    {{ error }}
+  </div>
+
+  <div class="panel">
+
+    <div class="filtros">
+
+      <input
+        [(ngModel)]="busqueda"
+        placeholder="Buscar por clave o nombre...">
+
+      <select [(ngModel)]="filtroEstado">
+        <option value="">Todos los estados</option>
+        <option value="Activo">Activo</option>
+        <option value="Inactivo">Inactivo</option>
+      </select>
+
+      <button class="btn-secundario"
+              (click)="cargar()">
+        Actualizar
+      </button>
+
+    </div>
+
+    <div class="vacio" *ngIf="cargando">
+      Cargando carreras...
+    </div>
+
+    <div class="tabla-contenedor" *ngIf="!cargando">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Clave</th>
+            <th>Nombre de la carrera</th>
+            <th>Población</th>
+            <th>Alumnos activos</th>
+            <th>Retículas</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let carrera of filtradas">
+
+            <td class="clave">{{ carrera.clave }}</td>
+
+            <td>
+              <strong>{{ carrera.nombre }}</strong>
+              <div class="texto-secundario">
+                {{ carrera.descripcion || '' }}
+              </div>
+            </td>
+
+            <td>{{ carrera.poblacion }}</td>
+            <td>{{ carrera.alumnosActivos }}</td>
+            <td>{{ carrera.totalReticulas }}</td>
+
+            <td>
+              <span class="estado"
+                [class.activo]="carrera.estado === 'Activo'"
+                [class.inactivo]="carrera.estado === 'Inactivo'">
+                {{ carrera.estado }}
+              </span>
+            </td>
+
+            <td>
+              <div class="acciones">
+
+                <button class="btn-secundario"
+                        (click)="editar(carrera)">
+                  Editar
+                </button>
+
+                <button
+                  [class.btn-peligro]="carrera.estado === 'Activo'"
+                  [class.btn-verde]="carrera.estado === 'Inactivo'"
+                  (click)="cambiarEstado(carrera)">
+
+                  {{ carrera.estado === 'Activo'
+                    ? 'Desactivar' : 'Activar' }}
+
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+        </tbody>
+      </table>
+
+      <div class="vacio" *ngIf="filtradas.length === 0">
+        No se encontraron carreras.
+      </div>
+
+    </div>
+  </div>
+
+  <div class="modal-fondo" *ngIf="modalAbierto">
+
+    <div class="modal">
+
+      <h2>
+        {{ editando ? 'Editar carrera' : 'Nueva carrera' }}
+      </h2>
+
+      <div class="aviso error" *ngIf="error">
+        {{ error }}
+      </div>
+
+      <form class="formulario" (ngSubmit)="guardar()">
+
+        <div class="campo">
+          <label>Clave de la carrera *</label>
+
+          <input
+            name="clave"
+            [(ngModel)]="formulario.clave"
+            [disabled]="editando"
+            maxlength="15"
+            required>
+        </div>
+
+        <div class="campo">
+          <label>Nombre de la carrera *</label>
+
+          <input
+            name="nombre"
+            [(ngModel)]="formulario.nombre"
+            maxlength="100"
+            required>
+        </div>
+
+        <div class="campo">
+          <label>Descripción</label>
+
+          <textarea
+            name="descripcion"
+            [(ngModel)]="formulario.descripcion"
+            maxlength="500"
+            rows="4">
+          </textarea>
+        </div>
+
+        <div class="modal-acciones">
+
+          <button type="button"
+                  class="btn-secundario"
+                  (click)="cerrar()"
+                  [disabled]="guardando">
+            Cancelar
+          </button>
+
+          <button type="submit"
+                  class="btn-primario"
+                  [disabled]="guardando">
+
+            {{ guardando ? 'Guardando...' : 'Guardar carrera' }}
+
+          </button>
+
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+</div>

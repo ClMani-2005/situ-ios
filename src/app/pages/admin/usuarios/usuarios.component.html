@@ -1,0 +1,706 @@
+
+<div class="modulo-usuarios">
+
+  <!-- ENCABEZADO -->
+
+  <div class="encabezado-modulo">
+
+    <div>
+      <h1>Gestión de usuarios</h1>
+
+      <p>
+        Administra las cuentas de acceso
+        al sistema universitario.
+      </p>
+    </div>
+
+    <button
+      class="btn primario"
+      (click)="abrirCrear()">
+
+      <ion-icon name="person-add-outline"></ion-icon>
+
+      Nueva cuenta
+
+    </button>
+
+  </div>
+
+  <!-- ESTADÍSTICAS -->
+
+  <div class="estadisticas">
+
+    <div class="tarjeta">
+
+      <div class="icono azul">
+        <ion-icon name="people-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Total de cuentas</span>
+        <h2>{{ totalUsuarios }}</h2>
+      </div>
+
+    </div>
+
+    <div class="tarjeta">
+
+      <div class="icono verde">
+        <ion-icon name="checkmark-circle-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Cuentas activas</span>
+        <h2>{{ totalActivos }}</h2>
+      </div>
+
+    </div>
+
+    <div class="tarjeta">
+
+      <div class="icono rojo">
+        <ion-icon name="close-circle-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Cuentas inactivas</span>
+        <h2>{{ totalInactivos }}</h2>
+      </div>
+
+    </div>
+
+    <div class="tarjeta">
+
+      <div class="icono amarillo">
+        <ion-icon name="key-outline"></ion-icon>
+      </div>
+
+      <div>
+        <span>Cambio pendiente</span>
+        <h2>{{ totalPendientes }}</h2>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- MENSAJES -->
+
+  <div
+    class="alerta exito"
+    *ngIf="mensaje">
+
+    <ion-icon name="checkmark-circle-outline"></ion-icon>
+
+    {{ mensaje }}
+
+    <button (click)="mensaje = ''">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
+
+  </div>
+
+  <div
+    class="alerta error"
+    *ngIf="error">
+
+    {{ error }}
+
+    <button (click)="error = ''">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
+
+  </div>
+
+  <!-- TABLA -->
+
+  <div class="panel">
+
+    <div class="herramientas">
+
+      <div class="buscador">
+
+        <ion-icon name="search-outline"></ion-icon>
+
+        <input
+          type="text"
+          placeholder="Buscar por correo, clave o número de control..."
+          [(ngModel)]="busqueda">
+
+      </div>
+
+      <select [(ngModel)]="filtroRol">
+
+        <option value="">Todos los roles</option>
+        <option value="alumno">Alumno</option>
+        <option value="docente">Docente</option>
+
+      </select>
+
+      <select [(ngModel)]="filtroEstado">
+
+        <option value="">Todos los estados</option>
+        <option value="Activo">Activo</option>
+        <option value="Inactivo">Inactivo</option>
+
+      </select>
+
+      <select [(ngModel)]="filtroPassword">
+
+        <option value="">Todas las contraseñas</option>
+        <option value="1">Cambio pendiente</option>
+        <option value="0">Actualizada</option>
+
+      </select>
+
+      <button
+        class="actualizar"
+        title="Actualizar listado"
+        aria-label="Actualizar listado"
+        [disabled]="cargando || procesando"
+        (click)="cargarUsuarios()">
+
+        <ion-icon name="refresh-outline"></ion-icon>
+
+      </button>
+
+    </div>
+
+    <div class="vacio" *ngIf="cargando">
+      Cargando usuarios...
+    </div>
+
+    <div
+      class="vacio"
+      *ngIf="!cargando && usuariosFiltrados.length === 0">
+
+      <ion-icon name="people-outline"></ion-icon>
+
+      <h3>No se encontraron usuarios</h3>
+
+      <p>
+        Registra una cuenta o modifica los filtros.
+      </p>
+
+    </div>
+
+    <div
+      class="tabla-responsive"
+      *ngIf="!cargando && usuariosFiltrados.length > 0">
+
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>Identificador</th>
+            <th>Cuenta de usuario</th>
+            <th>Rol</th>
+            <th>Vinculación</th>
+            <th>Estado</th>
+            <th>Contraseña</th>
+            <th>Acciones</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let usuario of usuariosFiltrados">
+
+            <td class="clave">
+              {{ usuario.id }}
+            </td>
+
+            <td>
+
+              <div class="cuenta">
+
+                <div class="avatar">
+                  <ion-icon name="person-outline"></ion-icon>
+                </div>
+
+                <div>
+                  <strong>{{ usuario.correo }}</strong>
+                  <small>Cuenta institucional</small>
+                </div>
+
+              </div>
+
+            </td>
+
+            <td>
+
+              <span
+                class="rol"
+                [class.docente]="usuario.rol === 'docente'">
+
+                {{ obtenerRol(usuario.rol) }}
+
+              </span>
+
+            </td>
+
+            <td>
+              {{ obtenerIdentificador(usuario) }}
+            </td>
+
+            <td>
+
+              <span
+                class="estado"
+                [class.activo]="usuario.estado === 'Activo'"
+                [class.inactivo]="usuario.estado === 'Inactivo'">
+
+                {{ usuario.estado }}
+
+              </span>
+
+            </td>
+
+            <td>
+
+              <span
+                class="estado"
+                [class.pendiente]="+usuario.cambiarPassword === 1"
+                [class.activo]="+usuario.cambiarPassword === 0">
+
+                {{
+                  +usuario.cambiarPassword === 1
+                    ? 'Pendiente'
+                    : 'Actualizada'
+                }}
+
+              </span>
+
+            </td>
+
+            <td>
+
+              <div class="acciones">
+
+                <button
+                  class="accion azul"
+                  title="Ver detalles"
+                  aria-label="Ver detalles"
+                  (click)="verDetalles(usuario)">
+
+                  <ion-icon name="eye-outline"></ion-icon>
+
+                </button>
+
+                <button
+                  class="accion amarillo"
+                  title="Restablecer contraseña"
+                  aria-label="Restablecer contraseña"
+                  (click)="abrirRestablecer(usuario)">
+
+                  <ion-icon name="key-outline"></ion-icon>
+
+                </button>
+
+                <button
+                  class="accion"
+                  [class.rojo]="usuario.estado === 'Activo'"
+                  [class.verde]="usuario.estado === 'Inactivo'"
+                  [title]="usuario.estado === 'Activo'
+                    ? 'Deshabilitar cuenta'
+                    : 'Habilitar cuenta'"
+                  [attr.aria-label]="usuario.estado === 'Activo'
+                    ? 'Deshabilitar cuenta'
+                    : 'Habilitar cuenta'"
+                  (click)="abrirCambiarEstado(usuario)">
+
+                  <ion-icon name="power-outline"></ion-icon>
+
+                </button>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <div class="pie-tabla">
+
+      Mostrando {{ usuariosFiltrados.length }}
+      de {{ totalUsuarios }} usuarios.
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- VENTANAS MODALES -->
+
+<div class="modal-fondo" *ngIf="modal">
+
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal">
+
+    <div class="modal-header">
+
+      <div>
+
+        <h2 id="titulo-modal" [ngSwitch]="modal">
+
+          <span *ngSwitchCase="'crear'">
+            Registrar nueva cuenta
+          </span>
+
+          <span *ngSwitchCase="'detalle'">
+            Información del usuario
+          </span>
+
+          <span *ngSwitchCase="'estado'">
+            Cambiar estado de la cuenta
+          </span>
+
+          <span *ngSwitchCase="'restablecer'">
+            Restablecer contraseña
+          </span>
+
+          <span *ngSwitchCase="'credenciales'">
+            Credenciales temporales
+          </span>
+
+        </h2>
+
+        <small>Sistema de Gestión Universitaria</small>
+
+      </div>
+
+      <button
+        aria-label="Cerrar ventana"
+        [disabled]="procesando"
+        (click)="cerrarModal()">
+
+        <ion-icon name="close-outline"></ion-icon>
+
+      </button>
+
+    </div>
+
+    <div class="modal-body">
+
+      <!-- CREAR CUENTA -->
+
+      <ng-container *ngIf="modal === 'crear'">
+
+        <div class="informacion">
+
+          <ion-icon name="shield-checkmark-outline"></ion-icon>
+
+          <p>
+            La cuenta se vinculará a un alumno o docente
+            registrado previamente en el sistema.
+          </p>
+
+        </div>
+
+        <div class="campo">
+
+          <label for="tipo-usuario">
+            Tipo de usuario *
+          </label>
+
+          <select
+            id="tipo-usuario"
+            [(ngModel)]="formulario.tipo"
+            (ngModelChange)="formulario.identificador = ''"
+            [disabled]="procesando">
+
+            <option value="alumno">Alumno</option>
+            <option value="docente">Docente</option>
+
+          </select>
+
+        </div>
+
+        <div class="campo">
+
+          <label for="identificador">
+            {{
+              formulario.tipo === 'alumno'
+                ? 'Número de control'
+                : 'Clave del docente'
+            }} *
+          </label>
+
+          <input
+            id="identificador"
+            type="text"
+            maxlength="10"
+            [placeholder]="formulario.tipo === 'alumno'
+              ? 'Ej. 20260002'
+              : 'Ej. DOC002'"
+            [(ngModel)]="formulario.identificador"
+            [disabled]="procesando">
+
+        </div>
+
+        <div class="nota">
+
+          El servidor asignará el correo institucional
+          correspondiente y generará una contraseña
+          temporal.
+
+        </div>
+
+      </ng-container>
+
+      <!-- DETALLES -->
+
+      <ng-container
+        *ngIf="modal === 'detalle' && usuarioSeleccionado">
+
+        <div class="perfil-detalle">
+
+          <div class="avatar-grande">
+            <ion-icon name="person-outline"></ion-icon>
+          </div>
+
+          <h3>{{ usuarioSeleccionado.correo }}</h3>
+
+          <span>
+            {{ obtenerRol(usuarioSeleccionado.rol) }}
+          </span>
+
+        </div>
+
+        <div class="datos-detalle">
+
+          <div>
+            <label>Identificador de usuario</label>
+            <strong>{{ usuarioSeleccionado.id }}</strong>
+          </div>
+
+          <div>
+            <label>Registro vinculado</label>
+            <strong>
+              {{ obtenerIdentificador(usuarioSeleccionado) }}
+            </strong>
+          </div>
+
+          <div>
+            <label>Estado de la cuenta</label>
+            <strong>{{ usuarioSeleccionado.estado }}</strong>
+          </div>
+
+          <div>
+            <label>Cambio de contraseña</label>
+            <strong>
+              {{
+                +usuarioSeleccionado.cambiarPassword === 1
+                  ? 'Pendiente'
+                  : 'Completado'
+              }}
+            </strong>
+          </div>
+
+        </div>
+
+      </ng-container>
+
+      <!-- CAMBIAR ESTADO -->
+
+      <ng-container
+        *ngIf="modal === 'estado' && usuarioSeleccionado">
+
+        <div class="confirmacion">
+
+          <ion-icon
+            name="power-outline"
+            [class.texto-rojo]="usuarioSeleccionado.estado === 'Activo'"
+            [class.texto-verde]="usuarioSeleccionado.estado === 'Inactivo'">
+          </ion-icon>
+
+          <h3>
+            {{
+              usuarioSeleccionado.estado === 'Activo'
+                ? '¿Deshabilitar esta cuenta?'
+                : '¿Habilitar esta cuenta?'
+            }}
+          </h3>
+
+          <p>{{ usuarioSeleccionado.correo }}</p>
+
+          <p>
+            {{
+              usuarioSeleccionado.estado === 'Activo'
+                ? 'El usuario perderá el acceso al sistema.'
+                : 'El usuario podrá iniciar sesión nuevamente.'
+            }}
+          </p>
+
+        </div>
+
+      </ng-container>
+
+      <!-- RESTABLECER CONTRASEÑA -->
+
+      <ng-container
+        *ngIf="modal === 'restablecer' && usuarioSeleccionado">
+
+        <div class="confirmacion">
+
+          <ion-icon
+            name="key-outline"
+            class="texto-amarillo">
+          </ion-icon>
+
+          <h3>¿Restablecer la contraseña?</h3>
+
+          <p>{{ usuarioSeleccionado.correo }}</p>
+
+          <p>
+            Se generará una nueva contraseña temporal.
+            El usuario deberá cambiarla al iniciar sesión.
+          </p>
+
+        </div>
+
+      </ng-container>
+
+      <!-- CREDENCIALES -->
+
+      <ng-container *ngIf="modal === 'credenciales'">
+
+        <div class="confirmacion">
+
+          <ion-icon
+            name="checkmark-circle-outline"
+            class="texto-verde">
+          </ion-icon>
+
+          <h3>Operación completada</h3>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Correo electrónico</label>
+
+          <div class="valor">
+            {{ correoTemporal || 'No devuelto por el servidor' }}
+          </div>
+
+        </div>
+
+        <div class="campo" *ngIf="passwordTemporal">
+
+          <label>Contraseña temporal</label>
+
+          <div class="password-temporal">
+
+            <code>{{ passwordTemporal }}</code>
+
+            <button
+              title="Copiar contraseña"
+              aria-label="Copiar contraseña"
+              (click)="copiarPassword()">
+
+              <ion-icon name="copy-outline"></ion-icon>
+
+            </button>
+
+          </div>
+
+        </div>
+
+        <div class="advertencia" *ngIf="passwordTemporal">
+
+          Guarda la contraseña de forma segura y entrégala
+          únicamente al usuario correspondiente.
+
+          La contraseña dejará de mostrarse cuando
+          cierres esta ventana.
+
+        </div>
+
+        <div class="advertencia" *ngIf="!passwordTemporal">
+
+          El servidor no devolvió la contraseña temporal.
+          Revisa la respuesta del endpoint antes de
+          entregar las credenciales.
+
+        </div>
+
+      </ng-container>
+
+      <div class="alerta error" *ngIf="errorModal">
+        {{ errorModal }}
+      </div>
+
+    </div>
+
+    <!-- BOTONES DEL MODAL -->
+
+    <div class="modal-footer">
+
+      <button
+        class="btn secundario"
+        [disabled]="procesando"
+        (click)="cerrarModal()">
+
+        {{
+          modal === 'detalle' || modal === 'credenciales'
+            ? 'Cerrar'
+            : 'Cancelar'
+        }}
+
+      </button>
+
+      <button
+        *ngIf="modal === 'crear'"
+        class="btn primario"
+        [disabled]="procesando || !formulario.identificador.trim()"
+        (click)="crearCuenta()">
+
+        {{ procesando ? 'Registrando...' : 'Registrar cuenta' }}
+
+      </button>
+
+      <button
+        *ngIf="modal === 'estado'"
+        class="btn"
+        [class.peligro]="usuarioSeleccionado?.estado === 'Activo'"
+        [class.primario]="usuarioSeleccionado?.estado === 'Inactivo'"
+        [disabled]="procesando"
+        (click)="confirmarEstado()">
+
+        {{
+          procesando
+            ? 'Procesando...'
+            : usuarioSeleccionado?.estado === 'Activo'
+              ? 'Deshabilitar'
+              : 'Habilitar'
+        }}
+
+      </button>
+
+      <button
+        *ngIf="modal === 'restablecer'"
+        class="btn primario"
+        [disabled]="procesando"
+        (click)="confirmarRestablecer()">
+
+        {{ procesando ? 'Procesando...' : 'Restablecer contraseña' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

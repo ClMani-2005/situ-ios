@@ -1,0 +1,1331 @@
+<ion-content>
+
+  <div class="portal-docente">
+
+    <!-- MENÚ LATERAL -->
+
+    <aside
+      class="sidebar"
+      [class.abierto]="menuAbierto">
+
+      <div class="marca">
+
+        <div class="marca-logo">U</div>
+
+        <div>
+          <strong>Universidad</strong>
+          <small>Sistema académico</small>
+        </div>
+
+      </div>
+
+      <div class="perfil-sidebar" *ngIf="datos as d">
+
+        <div class="avatar">
+          {{ iniciales(d.docente.nombreDocente) }}
+        </div>
+
+        <strong>
+          {{ d.docente.nombreDocente }}
+        </strong>
+
+        <small>
+          {{ d.docente.clave }} · Docente
+        </small>
+
+      </div>
+
+      <div class="menu-titulo">
+        PORTAL DOCENTE
+      </div>
+
+      <nav>
+
+        <button
+          *ngFor="let opcion of menu"
+          class="menu-item"
+          [class.activo]="seccionActual === opcion.nombre"
+          [disabled]="cargando"
+          (click)="cambiarSeccion(opcion.nombre)">
+
+          <span class="menu-icono">
+            {{ opcion.icono }}
+          </span>
+
+          {{ opcion.nombre }}
+
+        </button>
+
+      </nav>
+
+      <div class="sidebar-pie">
+
+        <div class="seguridad-menu">
+
+            <div class="seguridad-titulo">
+            SEGURIDAD
+            </div>
+
+            <button
+            class="menu-item"
+            [disabled]="cargando || cerrandoSesion"
+            (click)="cambiarPassword()">
+
+            <span class="menu-icono">⚿</span>
+
+            Cambiar contraseña
+
+            </button>
+
+            <button
+            class="menu-item cerrar-sesion"
+            [disabled]="cargando || cerrandoSesion"
+            (click)="cerrarSesion()">
+
+            <span class="menu-icono">↪</span>
+
+            {{
+                cerrandoSesion
+                ? 'Cerrando sesión...'
+                : 'Cerrar sesión'
+            }}
+
+            </button>
+
+        </div>
+
+        <div class="version-portal">
+
+            <small>Sistema de gestión universitaria</small>
+
+            <small>Portal docente · V1.0</small>
+
+        </div>
+
+    </div>
+
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+
+    <main class="contenido">
+
+      <header class="barra-superior">
+
+        <div class="barra-titulo">
+
+          <button
+            class="btn menu-movil"
+            (click)="alternarMenu()">
+
+            ☰
+
+          </button>
+
+          <div>
+
+            <h2>{{ seccionActual }}</h2>
+
+            <small>Portal docente</small>
+
+          </div>
+
+        </div>
+
+        <div
+          class="periodo-selector"
+          *ngIf="datos as d">
+
+          <label for="periodoDocente">
+            Periodo escolar
+          </label>
+
+          <select
+            id="periodoDocente"
+            [ngModel]="periodoSeleccionado"
+            (ngModelChange)="cambiarPeriodo($event)"
+            [disabled]="
+              cargando ||
+              seccionActual === 'Calificaciones'
+            ">
+
+            <option value="" disabled>
+              Sin periodo disponible
+            </option>
+
+            <option
+              *ngFor="let periodo of d.periodos"
+              [value]="periodo.idPeriodo">
+
+              {{ periodo.nombrePeriodo }}
+              — {{ periodo.estado }}
+
+            </option>
+
+          </select>
+
+        </div>
+
+      </header>
+
+      <div class="pagina">
+
+        <!-- MENSAJES -->
+
+        <div
+          class="alerta error"
+          *ngIf="error">
+
+          {{ error }}
+
+          <button
+            class="btn"
+            [disabled]="cargando"
+            (click)="cargarInicio()">
+
+            Actualizar
+
+          </button>
+
+        </div>
+
+        <div
+          class="alerta informacion"
+          *ngIf="cargando">
+
+          Consultando información académica...
+
+        </div>
+
+        <ng-container *ngIf="datos as d">
+
+          <!-- ============================ -->
+          <!-- INICIO                       -->
+          <!-- ============================ -->
+
+          <section *ngIf="seccionActual === 'Inicio'">
+
+            <div class="bienvenida">
+
+              <div>
+
+                <small>PORTAL ACADÉMICO</small>
+
+                <h1>
+                  Bienvenido,
+                  {{ d.docente.nombreDocente }}
+                </h1>
+
+                <p>
+                  Consulta tus clases, horarios,
+                  alumnos y evaluaciones.
+                </p>
+
+                <span class="periodo-badge">
+
+                  {{
+                    d.periodo?.nombrePeriodo ||
+                    'Sin periodo asignado'
+                  }}
+
+                </span>
+
+              </div>
+
+              <div class="bienvenida-icono">U</div>
+
+            </div>
+
+            <div class="indicadores">
+
+              <article class="tarjeta indicador">
+
+                <span>Clases asignadas</span>
+
+                <strong class="azul">
+                  {{ d.resumen.totalClases }}
+                </strong>
+
+                <small>
+                  {{ d.resumen.clasesActivas }}
+                  activas
+                </small>
+
+              </article>
+
+              <article class="tarjeta indicador">
+
+                <span>Inscripciones</span>
+
+                <strong>
+                  {{ d.resumen.totalInscripciones }}
+                </strong>
+
+                <small>
+                  Registros sin bajas
+                </small>
+
+              </article>
+
+              <article class="tarjeta indicador">
+
+                <span>Horas semanales</span>
+
+                <strong class="azul">
+                  {{ d.resumen.horasSemanales }}
+                </strong>
+
+                <small>Horas de clase</small>
+
+              </article>
+
+              <article class="tarjeta indicador">
+
+                <span>Evaluaciones pendientes</span>
+
+                <strong class="naranja">
+                  {{ d.resumen.evaluacionesPendientes }}
+                </strong>
+
+                <small>Alumnos cursando</small>
+
+              </article>
+
+            </div>
+
+            <section class="tarjeta">
+
+              <h3>Resultados académicos</h3>
+
+              <div class="resultados">
+
+                <div class="resultado verde">
+
+                  <strong>
+                    {{ d.resumen.aprobados }}
+                  </strong>
+
+                  <span>Aprobados</span>
+
+                </div>
+
+                <div class="resultado rojo">
+
+                  <strong>
+                    {{ d.resumen.reprobados }}
+                  </strong>
+
+                  <span>Reprobados</span>
+
+                </div>
+
+                <div class="resultado gris">
+
+                  <strong>
+                    {{ d.resumen.bajas }}
+                  </strong>
+
+                  <span>Bajas</span>
+
+                </div>
+
+              </div>
+
+            </section>
+
+            <section class="tarjeta">
+
+              <div class="titulo-seccion">
+
+                <h3>Mis clases</h3>
+
+                <button
+                  class="btn primario"
+                  (click)="cambiarSeccion('Mis clases')">
+
+                  Ver todas
+
+                </button>
+
+              </div>
+
+              <div
+                class="clase-resumen"
+                *ngFor="let clase of d.clases.slice(0, 5)">
+
+                <div>
+
+                  <strong>
+                    {{ clase.nombreMat }}
+                  </strong>
+
+                  <small>
+
+                    {{ clase.idClase }}
+                    · {{ clase.nombreGrupo }}
+
+                  </small>
+
+                </div>
+
+                <span
+                  class="estado"
+                  [ngClass]="clase.estado.toLowerCase()">
+
+                  {{ clase.estado }}
+
+                </span>
+
+                <button
+                  class="btn"
+                  [disabled]="cargando"
+                  (click)="abrirAlumnos(clase.idClase)">
+
+                  Alumnos
+
+                </button>
+
+              </div>
+
+              <p
+                class="vacio"
+                *ngIf="d.clases.length === 0">
+
+                No tienes clases asignadas.
+
+              </p>
+
+            </section>
+
+          </section>
+
+          <!-- ============================ -->
+          <!-- MIS CLASES                   -->
+          <!-- ============================ -->
+
+          <section *ngIf="seccionActual === 'Mis clases'">
+
+            <div class="titulo-seccion">
+
+              <div>
+
+                <h1>Mis clases</h1>
+
+                <p>
+                  Clases asignadas en el periodo seleccionado.
+                </p>
+
+              </div>
+
+              <button
+                class="btn"
+                [disabled]="cargando"
+                (click)="cargarInicio()">
+
+                Actualizar
+
+              </button>
+
+            </div>
+
+            <div class="tarjeta filtros">
+
+              <div class="campo">
+
+                <label>Buscar clase</label>
+
+                <input
+                  type="search"
+                  [(ngModel)]="busquedaClase"
+                  placeholder="Materia, clave o grupo">
+
+              </div>
+
+              <div class="campo">
+
+                <label>Estado</label>
+
+                <select [(ngModel)]="filtroEstadoClase">
+
+                  <option value="">Todos</option>
+                  <option value="Programada">Programada</option>
+                  <option value="Activa">Activa</option>
+                  <option value="Finalizada">Finalizada</option>
+                  <option value="Cancelada">Cancelada</option>
+
+                </select>
+
+              </div>
+
+            </div>
+
+            <div class="clases-grid">
+
+              <article
+                class="tarjeta clase-card"
+                *ngFor="let clase of clasesFiltradas">
+
+                <div class="titulo-seccion">
+
+                  <small>
+                    {{ clase.idMat }} · {{ clase.idClase }}
+                  </small>
+
+                  <span
+                    class="estado"
+                    [ngClass]="clase.estado.toLowerCase()">
+
+                    {{ clase.estado }}
+
+                  </span>
+
+                </div>
+
+                <h3>{{ clase.nombreMat }}</h3>
+
+                <p>Grupo: {{ clase.nombreGrupo }}</p>
+
+                <p>Créditos: {{ clase.creditos }}</p>
+
+                <div class="clase-indicadores">
+
+                  <div>
+
+                    <strong>
+                      {{ clase.totalAlumnos }}
+                    </strong>
+
+                    <small>Inscritos</small>
+
+                  </div>
+
+                  <div>
+
+                    <strong>
+                      {{ clase.evaluacionesPendientes }}
+                    </strong>
+
+                    <small>Pendientes</small>
+
+                  </div>
+
+                  <div>
+
+                    <strong>
+                      {{ clase.capacidad }}
+                    </strong>
+
+                    <small>Capacidad</small>
+
+                  </div>
+
+                </div>
+
+                <div class="acciones">
+
+                  <button
+                    class="btn"
+                    [disabled]="cargando"
+                    (click)="abrirAlumnos(clase.idClase)">
+
+                    Ver alumnos
+
+                  </button>
+
+                  <button
+                    class="btn primario"
+                    (click)="cambiarSeccion('Horario')">
+
+                    Horario
+
+                  </button>
+
+                </div>
+
+              </article>
+
+            </div>
+
+            <div
+              class="tarjeta vacio"
+              *ngIf="clasesFiltradas.length === 0">
+
+              No se encontraron clases.
+
+            </div>
+
+          </section>
+
+          <!-- ============================ -->
+          <!-- HORARIO SEMANAL              -->
+          <!-- ============================ -->
+
+          <section *ngIf="seccionActual === 'Horario'">
+
+            <div class="titulo-seccion">
+
+              <div>
+
+                <h1>Horario docente</h1>
+
+                <p>
+                  Consulta tu programación semanal de clases.
+                </p>
+
+              </div>
+
+              <div class="acciones">
+
+                <button
+                  class="btn"
+                  [class.primario]="horarioTipo === 'semanal'"
+                  (click)="horarioTipo = 'semanal'">
+
+                  Semanal
+
+                </button>
+
+                <button
+                  class="btn"
+                  [class.primario]="horarioTipo === 'lista'"
+                  (click)="horarioTipo = 'lista'">
+
+                  Lista
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <div class="tarjeta">
+
+              <div class="titulo-seccion">
+
+                <h3>
+                  {{
+                    d.periodo?.nombrePeriodo ||
+                    'Horario académico'
+                  }}
+                </h3>
+
+                <strong class="azul">
+                  {{ d.resumen.horasSemanales }}
+                  horas semanales
+                </strong>
+
+              </div>
+
+              <!-- VISTA SEMANAL -->
+
+              <div
+                class="aviso-empalme"
+                *ngIf="tieneEmpalmes">
+
+                <strong>Conflicto de horarios</strong>
+
+                <p>
+                  Existen clases asignadas simultáneamente.
+                  Solicita al administrador revisar la programación.
+                </p>
+
+              </div>
+
+              <div
+                class="tabla-contenedor"
+                *ngIf="horarioTipo === 'semanal' && !tieneEmpalmes">
+
+                <div class="horario-grid">
+
+                  <!-- ENCABEZADOS -->
+
+                  <div class="horario-encabezado">
+                    Hora
+                  </div>
+
+                  <div
+                    class="horario-encabezado"
+                    *ngFor="let dia of diasSemana">
+
+                    {{ dia.nombre }}
+
+                  </div>
+
+                  <!-- COLUMNA DE HORAS -->
+
+                  <div class="horario-columna">
+
+                    <div
+                      class="horario-franja hora-etiqueta"
+                      *ngFor="let hora of horas">
+
+                      {{ hora }} — {{ horaSiguiente(hora) }}
+
+                    </div>
+
+                  </div>
+
+                  <!-- COLUMNAS DE DÍAS -->
+
+                  <div
+                    class="horario-columna"
+                    *ngFor="let dia of diasSemana">
+
+                    <!-- DIVISIONES POR HORA -->
+
+                    <div
+                      class="horario-franja"
+                      *ngFor="let hora of horas">
+                    </div>
+
+                    <!-- BLOQUES DE CLASE -->
+
+                    <article
+                      class="bloque-horario bloque-continuo"
+                      *ngFor="let bloque of bloquesPorDia(dia.clave)"
+                      [ngClass]="colorMateria(bloque.idMat)"
+                      [style.top.px]="posicionBloque(bloque) + 3"
+                      [style.height.px]="alturaBloque(bloque) - 6">
+
+                      <strong>
+                        {{ bloque.idMat }}
+                      </strong>
+
+                      <span>
+                        {{ bloque.nombreMat }}
+                      </span>
+
+                      <small>
+                        {{ bloque.nombreGrupo }}
+                      </small>
+
+                      <small>
+                        {{ bloque.nomSalon }}
+                      </small>
+
+                      <small>
+                        {{ bloque.inicio }} — {{ bloque.fin }}
+                      </small>
+
+                    </article>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              <!-- MOSTRAR ASIGNACIONES SI EXISTE UN EMPALME -->
+
+              <div
+                class="tabla-contenedor"
+                *ngIf="horarioTipo === 'semanal' && tieneEmpalmes">
+
+                <table>
+
+                  <thead>
+                    <tr>
+                      <th>Día</th>
+                      <th>Horario</th>
+                      <th>Materia</th>
+                      <th>Grupo</th>
+                      <th>Salón</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+
+                    <tr *ngFor="let bloque of d.horarioSemanal">
+
+                      <td>{{ nombreDia(bloque.dia) }}</td>
+
+                      <td>
+                        {{ bloque.inicio }} — {{ bloque.fin }}
+                      </td>
+
+                      <td>{{ bloque.nombreMat }}</td>
+
+                      <td>{{ bloque.nombreGrupo }}</td>
+
+                      <td>{{ bloque.nomSalon }}</td>
+
+                    </tr>
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+              <!-- VISTA LISTA -->
+
+              <div
+                class="tabla-contenedor"
+                *ngIf="horarioTipo === 'lista'">
+
+                <table>
+
+                  <thead>
+
+                    <tr>
+                      <th>Día</th>
+                      <th>Horario</th>
+                      <th>Materia</th>
+                      <th>Grupo</th>
+                      <th>Salón</th>
+                      <th>Edificio</th>
+                      <th>Horas</th>
+                    </tr>
+
+                  </thead>
+
+                  <tbody>
+
+                    <tr *ngFor="let bloque of d.horarioSemanal">
+
+                      <td>{{ nombreDia(bloque.dia) }}</td>
+
+                      <td>
+                        {{ bloque.inicio }}
+                        —
+                        {{ bloque.fin }}
+                      </td>
+
+                      <td>{{ bloque.nombreMat }}</td>
+
+                      <td>{{ bloque.nombreGrupo }}</td>
+
+                      <td>{{ bloque.nomSalon }}</td>
+
+                      <td>{{ bloque.nombreEdificio }}</td>
+
+                      <td>{{ bloque.duracionHoras }}</td>
+
+                    </tr>
+
+                    <tr *ngIf="d.horarioSemanal.length === 0">
+
+                      <td colspan="7" class="vacio">
+
+                        No existen horarios asignados.
+
+                      </td>
+
+                    </tr>
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+            </div>
+
+          </section>
+
+          <!-- ============================ -->
+          <!-- LISTA DE ALUMNOS             -->
+          <!-- ============================ -->
+
+          <section *ngIf="seccionActual === 'Alumnos'">
+
+            <h1>Alumnos por clase</h1>
+
+            <p>
+              Consulta los alumnos inscritos
+              en tus clases asignadas.
+            </p>
+
+            <section class="tarjeta">
+
+              <div class="campo">
+
+                <label for="claseDocente">
+                  Seleccionar clase
+                </label>
+
+                <select
+                  id="claseDocente"
+                  [ngModel]="claseSeleccionada"
+                  (ngModelChange)="abrirAlumnos($event)"
+                  [disabled]="cargando">
+
+                  <option value="">
+                    Seleccionar clase
+                  </option>
+
+                  <option
+                    *ngFor="let clase of d.clases"
+                    [value]="clase.idClase">
+
+                    {{ clase.nombreMat }}
+                    —
+                    {{ clase.nombreGrupo }}
+                    —
+                    {{ clase.estado }}
+
+                  </option>
+
+                </select>
+
+              </div>
+
+            </section>
+
+            <ng-container *ngIf="listaAlumnos as lista">
+
+              <section class="tarjeta">
+
+                <h3>{{ lista.clase.nombreMat }}</h3>
+
+                <p>
+
+                  {{ lista.clase.idClase }}
+                  · {{ lista.clase.nombreGrupo }}
+
+                </p>
+
+                <div class="resultados">
+
+                  <div class="resultado">
+
+                    <strong>
+                      {{ lista.resumen.totalInscritos }}
+                    </strong>
+
+                    <span>Inscritos</span>
+
+                  </div>
+
+                  <div class="resultado azul">
+
+                    <strong>
+                      {{ lista.resumen.cursando }}
+                    </strong>
+
+                    <span>Cursando</span>
+
+                  </div>
+
+                  <div class="resultado verde">
+
+                    <strong>
+                      {{ lista.resumen.aprobados }}
+                    </strong>
+
+                    <span>Aprobados</span>
+
+                  </div>
+
+                  <div class="resultado rojo">
+
+                    <strong>
+                      {{ lista.resumen.reprobados }}
+                    </strong>
+
+                    <span>Reprobados</span>
+
+                  </div>
+
+                  <div class="resultado gris">
+
+                    <strong>
+                      {{ lista.resumen.bajas }}
+                    </strong>
+
+                    <span>Bajas</span>
+
+                  </div>
+
+                </div>
+
+              </section>
+
+              <section class="tarjeta">
+
+                <div class="filtros">
+
+                  <div class="campo">
+
+                    <label>Buscar alumno</label>
+
+                    <input
+                      type="search"
+                      [(ngModel)]="busquedaAlumno"
+                      placeholder="Nombre o número de control">
+
+                  </div>
+
+                  <div class="campo">
+
+                    <label>Estado académico</label>
+
+                    <select [(ngModel)]="filtroEstadoAlumno">
+
+                      <option value="">Todos</option>
+                      <option value="Cursando">Cursando</option>
+                      <option value="Aprobada">Aprobada</option>
+                      <option value="Reprobada">Reprobada</option>
+                      <option value="Baja">Baja</option>
+
+                    </select>
+
+                  </div>
+
+                </div>
+
+                <div class="tabla-contenedor">
+
+                  <table>
+
+                    <thead>
+
+                      <tr>
+
+                        <th>Número de control</th>
+                        <th>Alumno</th>
+                        <th>Semestre</th>
+                        <th>Primera</th>
+                        <th>Segunda</th>
+                        <th>Resultado</th>
+                        <th>Estado</th>
+
+                      </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                      <tr *ngFor="let alumno of alumnosFiltrados">
+
+                        <td>{{ alumno.nControl }}</td>
+
+                        <td class="nombre">
+
+                          {{ alumno.nombreAlumno }}
+
+                        </td>
+
+                        <td>{{ alumno.Semestre }}</td>
+
+                        <td>
+
+                          {{ formatoNota(alumno.calificacion) }}
+
+                        </td>
+
+                        <td>
+
+                          {{
+                            formatoNota(
+                              alumno.calificacionSegunda
+                            )
+                          }}
+
+                        </td>
+
+                        <td>
+
+                          <strong>
+
+                            {{
+                              formatoNota(
+                                alumno.calificacionDefinitiva
+                              )
+                            }}
+
+                          </strong>
+
+                        </td>
+
+                        <td>
+
+                          <span
+                            class="estado"
+                            [ngClass]="alumno.estado.toLowerCase()">
+
+                            {{ alumno.estado }}
+
+                          </span>
+
+                        </td>
+
+                      </tr>
+
+                      <tr *ngIf="alumnosFiltrados.length === 0">
+
+                        <td colspan="7" class="vacio">
+
+                          No se encontraron alumnos.
+
+                        </td>
+
+                      </tr>
+
+                    </tbody>
+
+                  </table>
+
+                </div>
+
+              </section>
+
+            </ng-container>
+
+          </section>
+
+          <!-- ============================ -->
+          <!-- PERFIL DOCENTE               -->
+          <!-- ============================ -->
+
+          <section *ngIf="seccionActual === 'Perfil'">
+
+            <h1>Mi perfil</h1>
+
+            <p>
+              Información personal y laboral.
+            </p>
+
+            <section class="tarjeta perfil-principal">
+
+              <div class="avatar grande">
+
+                {{ iniciales(d.docente.nombreDocente) }}
+
+              </div>
+
+              <div>
+
+                <h2>{{ d.docente.nombreDocente }}</h2>
+
+                <p>{{ d.docente.clave }}</p>
+
+                <span
+                  class="estado"
+                  [ngClass]="d.docente.estado.toLowerCase()">
+
+                  {{ d.docente.estado }}
+
+                </span>
+
+              </div>
+
+            </section>
+
+            <section class="tarjeta">
+
+              <h3>Información general</h3>
+
+              <div class="datos-perfil">
+
+                <div>
+
+                  <small>Clave docente</small>
+
+                  <strong>{{ d.docente.clave }}</strong>
+
+                </div>
+
+                <div>
+
+                  <small>Nombre completo</small>
+
+                  <strong>
+                    {{ d.docente.nombreDocente }}
+                  </strong>
+
+                </div>
+
+                <div>
+
+                  <small>Correo electrónico</small>
+
+                  <strong>
+                    {{ d.docente.correo || 'No disponible' }}
+                  </strong>
+
+                </div>
+
+                <div>
+
+                  <small>Cargo</small>
+
+                  <strong>{{ d.docente.cargo }}</strong>
+
+                </div>
+
+                <div>
+
+                  <small>Área académica</small>
+
+                  <strong>
+                    {{ d.docente.nombreArea || 'Sin área' }}
+                  </strong>
+
+                </div>
+
+                <div>
+
+                  <small>Estado</small>
+
+                  <strong>{{ d.docente.estado }}</strong>
+
+                </div>
+
+              </div>
+
+            </section>
+
+            <section
+              class="tarjeta"
+              *ngIf="contratoActual as contrato">
+
+              <h3>Contrato activo</h3>
+
+              <div class="datos-perfil">
+
+                <div>
+
+                  <small>Folio</small>
+
+                  <strong>{{ contrato.folio }}</strong>
+
+                </div>
+
+                <div>
+
+                  <small>Tipo de contrato</small>
+
+                  <strong>{{ contrato.RolDocente }}</strong>
+
+                </div>
+
+                <div>
+
+                  <small>Horas contratadas</small>
+
+                  <strong>{{ contrato.Horas }}</strong>
+
+                </div>
+
+                <div>
+
+                  <small>Fecha de inicio</small>
+
+                  <strong>{{ contrato.fechaInicio }}</strong>
+
+                </div>
+
+                <div>
+
+                  <small>Fecha de término</small>
+
+                  <strong>
+
+                    {{ contrato.fechaFin || 'Indefinida' }}
+
+                  </strong>
+
+                </div>
+
+              </div>
+
+            </section>
+
+            <section class="tarjeta">
+
+              <h3>Historial de contratos</h3>
+
+              <div class="tabla-contenedor">
+
+                <table>
+
+                  <thead>
+
+                    <tr>
+
+                      <th>Folio</th>
+                      <th>Tipo</th>
+                      <th>Horas</th>
+                      <th>Inicio</th>
+                      <th>Término</th>
+                      <th>Estado</th>
+
+                    </tr>
+
+                  </thead>
+
+                  <tbody>
+
+                    <tr *ngFor="let contrato of d.contratos">
+
+                      <td>{{ contrato.folio }}</td>
+
+                      <td>{{ contrato.RolDocente }}</td>
+
+                      <td>{{ contrato.Horas }}</td>
+
+                      <td>{{ contrato.fechaInicio }}</td>
+
+                      <td>
+
+                        {{ contrato.fechaFin || 'Indefinida' }}
+
+                      </td>
+
+                      <td>
+
+                        <span
+                          class="estado"
+                          [ngClass]="contrato.status.toLowerCase()">
+
+                          {{ contrato.status }}
+
+                        </span>
+
+                      </td>
+
+                    </tr>
+
+                    <tr *ngIf="d.contratos.length === 0">
+
+                      <td colspan="6" class="vacio">
+
+                        No hay contratos registrados.
+
+                      </td>
+
+                    </tr>
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+            </section>
+
+          </section>
+
+        </ng-container>
+
+        <!-- ============================ -->
+        <!-- CALIFICACIONES               -->
+        <!-- ============================ -->
+
+        <section
+          [hidden]="seccionActual !== 'Calificaciones'">
+
+          <app-calificaciones
+            *ngIf="datos">
+          </app-calificaciones>
+
+        </section>
+
+      </div>
+
+    </main>
+
+  </div>
+
+</ion-content>

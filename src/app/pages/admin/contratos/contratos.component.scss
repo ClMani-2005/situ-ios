@@ -1,0 +1,16 @@
+@use '../gestion';
+
+.texto-secundario {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 5px;
+}
+
+.nota {
+  margin-bottom: 16px;
+}
+
+table td.clave {
+  color: #2563eb;
+  font-weight: 600;
+}
