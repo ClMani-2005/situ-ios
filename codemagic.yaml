@@ -1,0 +1,107 @@
+
+workflows:
+  situ-ios-demo:
+    name: SITU iOS - Demo Alpha
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+
+      vars:
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        BUNDLE_ID: "com.situ.universidad"
+
+    scripts:
+      - name: Verificar entorno de compilacion
+        script: |
+          set -e
+          node --version
+          npm --version
+          xcodebuild -version
+
+      - name: Instalar dependencias
+        script: |
+          set -e
+          npm ci
+
+      - name: Verificar TypeScript
+        script: |
+          set -e
+          npx tsc --noEmit -p tsconfig.app.json
+
+      - name: Compilar Angular
+        script: |
+          set -e
+          npx ng build --configuration production --base-href /
+          test -f www/index.html
+
+      - name: Sincronizar Capacitor iOS
+        script: |
+          set -e
+          npx cap sync ios
+          test -f ios/App/App/public/index.html
+
+      - name: Validar Info.plist
+        script: |
+          set -e
+          plutil -lint ios/App/App/Info.plist
+
+      - name: Verificar proyecto Xcode
+        script: |
+          set -e
+          xcodebuild -list -project "$XCODE_PROJECT"
+
+      - name: Compilar SITU para iPhone
+        script: |
+          set -e
+
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            TARGET=(-workspace "ios/App/App.xcworkspace")
+          else
+            TARGET=(-project "$XCODE_PROJECT")
+          fi
+
+          xcodebuild \
+            "${TARGET[@]}" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$CM_BUILD_DIR/build/ios" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            IPHONEOS_DEPLOYMENT_TARGET=18.0 \
+            MARKETING_VERSION=0.1.0 \
+            CURRENT_PROJECT_VERSION=1 \
+            build
+
+      - name: Generar archivo IPA sin firmar
+        script: |
+          set -e
+
+          APP_PATH="$CM_BUILD_DIR/build/ios/Build/Products/Release-iphoneos/App.app"
+
+          test -d "$APP_PATH"
+
+          mkdir -p "$CM_BUILD_DIR/artifacts/Payload"
+
+          cp -R "$APP_PATH" \
+            "$CM_BUILD_DIR/artifacts/Payload/SITU.app"
+
+          cd "$CM_BUILD_DIR/artifacts"
+
+          /usr/bin/zip -qry \
+            SITU-v0.1.0-alpha-unsigned.ipa \
+            Payload
+
+          ls -lh *.ipa
+
+    artifacts:
+      - artifacts/*.ipa
+      - /tmp/xcodebuild_logs/*.log
