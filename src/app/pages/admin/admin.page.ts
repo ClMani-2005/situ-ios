@@ -87,7 +87,6 @@ export class AdminPage {
     { nombre: 'Dashboard', icono: 'grid-outline' },
     { nombre: 'Alumnos', icono: 'school-outline' },
     { nombre: 'Docentes', icono: 'people-outline' },
-    { nombre: 'Tipos de docentes', icono: 'person-outline' },
     { nombre: 'Carreras', icono: 'school-outline' },
     { nombre: 'Materias', icono: 'book-outline' },
     { nombre: 'Retículas', icono: 'git-network-outline' },
@@ -160,8 +159,18 @@ export class AdminPage {
 
   cambiarSeccion(nombre: string) {
 
-    this.seccionActual = nombre;
+  const existeModulo = this.menu.some(
+    opcion => opcion.nombre === nombre
+  );
+
+  if (!existeModulo) {
+    this.seccionActual = 'Dashboard';
     this.menuAbierto = false;
+    return;
+  }
+
+  this.seccionActual = nombre;
+  this.menuAbierto = false;
 
   }
 

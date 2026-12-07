@@ -402,14 +402,14 @@ export class DashboardComponent
         valor: this.entero(i.totalEdificios),
         icono: 'ED',
         color: 'morado',
-        destino: 'Edificios'
+        destino: 'Edificios y salones'
       },
       {
         titulo: 'Salones',
         valor: this.entero(i.totalSalones),
         icono: 'SA',
         color: 'naranja',
-        destino: 'Salones'
+        destino: 'Edificios y salones'
       }
     ];
   }

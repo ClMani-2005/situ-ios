@@ -1,10 +1,14 @@
 
-export const API_URL =
-  'http://192.168.100.13/api_situ_ios';
+export const API_URL = '/api_situ_demo';
 
 export const APP_CONFIG = {
+
   nombre: 'SITU',
+
   nombreCompleto: 'Sistema de Gestión Universitaria',
-  version: '0.1.0-alpha',
+
+  version: '0.2.0-alpha',
+
   entorno: 'Demostración iOS'
+
 } as const;

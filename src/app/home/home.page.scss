@@ -228,3 +228,156 @@ ion-button {
   }
 
 }
+
+
+/* CONFIGURACIÓN DINÁMICA DEL SERVIDOR */
+
+.servidor-resumen {
+
+  margin-top: 24px;
+  padding-top: 18px;
+
+  border-top: 1px solid #e2e8f0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+}
+
+.servidor-etiqueta {
+
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+
+}
+
+.servidor-direccion {
+
+  font-size: 12px;
+  color: #334155;
+
+  overflow-wrap: anywhere;
+
+}
+
+.configuracion-card {
+
+  color-scheme: light;
+
+  --background: #ffffff;
+  --color: #1e293b;
+
+}
+
+.configuracion-card h2 {
+
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+
+}
+
+.configuracion-card .campo {
+
+  margin-bottom: 16px;
+
+}
+
+.selector-servidor {
+
+  display: block;
+
+  width: 100%;
+  min-height: 48px;
+
+  padding: 12px;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+
+  background: #ffffff;
+
+  color: #1e293b;
+
+  font-size: 14px;
+
+}
+
+.selector-servidor:focus {
+
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+
+}
+
+.servidor-vista-previa {
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  margin: 18px 0;
+  padding: 14px;
+
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+
+  background: #eff6ff;
+
+}
+
+.servidor-vista-previa span {
+
+  font-size: 12px;
+  color: #64748b;
+
+}
+
+.servidor-vista-previa strong {
+
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e40af;
+
+  overflow-wrap: anywhere;
+
+}
+
+.aviso-http {
+
+  padding: 12px;
+
+  margin-bottom: 16px;
+
+  border-radius: 8px;
+
+  background: #fff7ed;
+
+  color: #9a3412;
+
+  font-size: 12px;
+
+  line-height: 1.5;
+
+}
+
+.configuracion-card ion-button {
+
+  margin-top: 10px;
+
+  min-height: 44px;
+
+}
+
+.configuracion-card .mensaje-error,
+.configuracion-card .mensaje-exito {
+
+  margin-top: 12px;
+  margin-bottom: 12px;
+
+  overflow-wrap: anywhere;
+
+}

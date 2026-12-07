@@ -1,15 +1,9 @@
+
 <ion-header>
 
-  <ion-toolbar class="situ-toolbar">
+  <ion-toolbar color="primary">
 
-    <ion-title>
-
-      <div class="marca-toolbar">
-        <strong>SITU</strong>
-        <span>V0.9.0</span>
-      </div>
-
-    </ion-title>
+    <ion-title>SITU</ion-title>
 
   </ion-toolbar>
 
@@ -22,22 +16,24 @@
     <div class="logo-container">
 
       <div class="logo">
-        <span>🎓</span>
+
+        <ion-text color="primary">
+          <h1>🎓</h1>
+        </ion-text>
+
       </div>
 
       <h1>SITU</h1>
 
-      <h2>
-        Sistema de Gestión Universitaria
-      </h2>
-
-      <span class="version-demo">
-        Versión de demostración
-      </span>
+      <p>Sistema de Gestión Universitaria</p>
 
     </div>
 
-    <ion-card class="login-card">
+    <!-- INICIO DE SESIÓN -->
+
+    <ion-card
+      class="login-card"
+      *ngIf="!mostrarConfiguracion">
 
       <ion-card-content>
 
@@ -56,8 +52,9 @@
             <ion-input
               type="email"
               name="correo"
-              placeholder="usuario@situ.example"
+              placeholder="correo@universidad.edu"
               [(ngModel)]="correo"
+              [disabled]="ocupado"
               required
               autocomplete="username">
             </ion-input>
@@ -73,6 +70,7 @@
               name="password"
               placeholder="Escribe tu contraseña"
               [(ngModel)]="password"
+              [disabled]="ocupado"
               required
               autocomplete="current-password">
             </ion-input>
@@ -82,12 +80,14 @@
           <ion-button
             expand="block"
             type="submit"
-            [disabled]="cargando">
+            [disabled]="ocupado">
 
             {{
-              cargando
-                ? 'Verificando...'
-                : 'Iniciar sesión'
+              inicializando
+                ? 'Cargando configuración...'
+                : cargando
+                  ? 'Verificando...'
+                  : 'Iniciar sesión'
             }}
 
           </ion-button>
@@ -110,21 +110,181 @@
 
         </div>
 
+        <!-- CONFIGURACIÓN DISPONIBLE EN MÓVILES -->
+
+        <div
+          class="servidor-resumen"
+          *ngIf="esMovil && !inicializando">
+
+          <span class="servidor-etiqueta">
+            Servidor configurado
+          </span>
+
+          <span class="servidor-direccion">
+            {{ servidorActual }}
+          </span>
+
+          <ion-button
+            expand="block"
+            fill="outline"
+            type="button"
+            [disabled]="ocupado"
+            (click)="abrirConfiguracion()">
+
+            Configurar servidor
+
+          </ion-button>
+
+        </div>
+
       </ion-card-content>
 
     </ion-card>
 
-    <div class="pie">
+    <!-- CONFIGURACIÓN DEL SERVIDOR -->
 
-      <p>
-        Entorno local de demostración
-      </p>
+    <ion-card
+      class="login-card configuracion-card"
+      *ngIf="mostrarConfiguracion">
 
-      <span>
-        SITU V0.9.0 · 2026
-      </span>
+      <ion-card-content>
 
-    </div>
+        <h2>Configuración del servidor</h2>
+
+        <p class="subtitulo">
+          Introduce la dirección del servidor SITU.
+        </p>
+
+        <div class="campo">
+
+          <label for="protocolo">
+            Protocolo
+          </label>
+
+          <select
+            id="protocolo"
+            class="selector-servidor"
+            [(ngModel)]="configuracion.protocolo"
+            [disabled]="ocupado"
+            (ngModelChange)="cambiarProtocolo()">
+
+            <option value="http">
+              HTTP - Red local
+            </option>
+
+            <option value="https">
+              HTTPS - Conexión segura
+            </option>
+
+          </select>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Dirección IP o dominio</label>
+
+          <ion-input
+            type="text"
+            placeholder="192.168.100.29"
+            [(ngModel)]="configuracion.host"
+            [disabled]="ocupado"
+            (ngModelChange)="configuracionModificada()"
+            autocapitalize="off"
+            autocomplete="off">
+          </ion-input>
+
+        </div>
+
+        <div class="campo">
+
+          <label>Puerto</label>
+
+          <ion-input
+            type="number"
+            min="1"
+            max="65535"
+            [(ngModel)]="configuracion.puerto"
+            [disabled]="ocupado"
+            (ngModelChange)="configuracionModificada()">
+          </ion-input>
+
+        </div>
+
+        <div class="servidor-vista-previa">
+
+          <span>Dirección API resultante</span>
+
+          <strong>
+            {{ urlPropuesta }}
+          </strong>
+
+        </div>
+
+        <div
+          class="aviso-http"
+          *ngIf="configuracion.protocolo === 'http'">
+
+          HTTP debe utilizarse únicamente en una
+          red privada de demostración con datos
+          ficticios.
+
+        </div>
+
+        <ion-button
+          expand="block"
+          fill="outline"
+          [disabled]="ocupado"
+          (click)="comprobarServidor()">
+
+          {{
+            comprobandoServidor
+              ? 'Comprobando...'
+              : 'Comprobar conexión'
+          }}
+
+        </ion-button>
+
+        <div
+          *ngIf="mensajeServidor"
+          [class.mensaje-exito]="servidorCorrecto"
+          [class.mensaje-error]="!servidorCorrecto">
+
+          {{ mensajeServidor }}
+
+        </div>
+
+        <ion-button
+          expand="block"
+          [disabled]="ocupado || !servidorCorrecto"
+          (click)="guardarServidor()">
+
+          {{
+            guardandoServidor
+              ? 'Guardando...'
+              : 'Guardar configuración'
+          }}
+
+        </ion-button>
+
+        <ion-button
+          expand="block"
+          fill="clear"
+          color="medium"
+          [disabled]="ocupado"
+          (click)="cancelarConfiguracion()">
+
+          Cancelar
+
+        </ion-button>
+
+      </ion-card-content>
+
+    </ion-card>
+
+    <p class="pie">
+      Sistema de Gestión Universitaria
+    </p>
 
   </div>
 

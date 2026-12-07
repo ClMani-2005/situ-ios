@@ -45,32 +45,13 @@
 
     <!-- SITU: Comunicacion con el servidor de demostracion -->
 
-    <key>NSAppTransportSecurity</key>
+    
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 
-    <dict>
-
-        <key>NSAllowsLocalNetworking</key>
-        <true/>
-
-        <key>NSExceptionDomains</key>
-
-        <dict>
-
-            <key>192.168.100.13</key>
-
-            <dict>
-
-                <key>NSExceptionAllowsInsecureHTTPLoads</key>
-                <true/>
-
-                <key>NSIncludesSubdomains</key>
-                <false/>
-
-            </dict>
-
-        </dict>
-
-    </dict>
 
     <!-- Configuracion de escenas -->
 
