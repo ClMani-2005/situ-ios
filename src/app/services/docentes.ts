@@ -323,18 +323,6 @@ export class DocentesService {
   }
 
   // ========================================
-  // TIPOS DE DOCENTES
-  // ========================================
-
-  obtenerTipos(): Promise<RespuestaTipos> {
-
-    return this.peticion<RespuestaTipos>(
-      'tipos.php'
-    );
-
-  }
-
-  // ========================================
   // ÁREAS ACADÉMICAS
   // ========================================
 
